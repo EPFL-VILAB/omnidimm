@@ -1,0 +1,124 @@
+---
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - dataset@multimodal_dataset: multimodal
+  - tokenization_config
+  - _self_
+  - override hydra/hydra_logging: disabled
+  - override hydra/job_logging: disabled
+
+# Dataloader
+multimodal_dataset:
+  split: train
+  masking: null # Patch to use defaults without specifying masking strategy values
+  batch_size: ${sub_batch_size}
+
+# Path to the corrupted samples log file
+# Each line is a path to a corrupted sample (original .glb file)
+# The file name and directory are used; previous directory structure is not needed
+corrupt_samples_log: null
+
+# Whether to overwrite all existing files
+overwrite: false
+
+# Batch size of the sub batches
+sub_batch_size: 128
+
+# Do not check for the existence of the pre-computed tokens
+# Use this ONLY if you had issues with shard creation or token tarring because
+# it can cause errors if some tokens have not been computed yet
+skip_file_checking: false
+
+compress_tokens: true
+
+train_dataset:
+  apply_augmentation: false
+  tokens_root: ${oc.env:SCRATCH}/tokens
+
+test_dataset:
+  apply_augmentation: false
+  tokens_root: ${oc.env:SCRATCH}/tokens
+
+# Use test dataloader in case something changes in collate_fn
+# or other arguments ; Set drop_last = false just in case
+# Batch size can be different from sub_batch_size but defaults to it
+# It's recommended to choose a value that is >= sub_batch_size
+test_dataloader:
+  batch_size: ${sub_batch_size}
+  num_workers: 10
+  drop_last: false
+
+# Workers to use for the shardwriter. Defaults to dataloader workers
+max_workers: ${test_dataloader.num_workers}
+
+# Data augmentation
+augmentations:
+  # Define all augmentation functions and their parameters
+  - _target_: omnidimm.data.augmentations.ColorJitterParams
+    # Use default values in 4M
+    # https://github.com/apple/ml-4m/blob/main/fourm/data/modality_transforms.py
+    brightness: 0.4
+    contrast: 0.4
+    saturation: 0.4
+    hue: 0.1
+  - _target_: omnidimm.data.augmentations.Random3DRotationParams
+    degrees_x: 10
+    degrees_y: 10
+    degrees_z: 0
+
+# Evaluation
+eval_only: true
+
+# Logging
+use_wandb: false
+
+# Misc
+force_overwrite: false
+check_complete_dataset_present: false
+dryrun: false
+
+# Patches to use defaults
+all_domains: null
+epoch_size: null
+modality_info:
+  raw_rgb_448:
+    image_size: null
+
+# Variables needed to interpolate values in multimodal_dataset
+num_input_tokens: null
+num_target_tokens: null
+
+hydra:
+  job:
+    config:
+      override_dirname:
+        exclude_keys:
+          - skip_file_checking
+          - corrupt_samples_log
+          - overwrite
+          - sub_batch_size
+          - use_wandb
+          - eval_only
+          - split
+          - test_dataloader.batch_size
+          - test_dataloader.num_workers
+          - multimodal_dataset.split
+          - tokenization
+          - eval_epochs
+          - save_epochs
+          - train_dataset
+          - debug
+          - dryrun

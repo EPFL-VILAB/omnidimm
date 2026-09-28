@@ -1,0 +1,107 @@
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - .@encoder_block: block
+  - .@decoder_block: block
+  - _self_
+
+_target_: omnidimm.model.fm.FourM
+_recursive_: false
+
+modality_info: ${modality_info}
+in_domains: ${in_domains}
+out_domains: ${out_domains}
+num_input_tokens: ${num_input_tokens}
+num_target_tokens: ${num_target_tokens}
+
+# If mod, loss is the mean of the per-modality loss
+# If token, loss is the mean of the per-token loss
+loss_type: mod
+
+dim: 1024 # Dim for a 1B model
+encoder_depth: 36 # Our model will be deeper than the original 4m e.g. https://arxiv.org/pdf/2109.10686
+decoder_depth: 36
+drop_path_rate_encoder: 0.0
+drop_path_rate_decoder: 0.0
+shared_drop_path: false
+norm_layer:
+  _target_: omnidimm.model.blocks.LayerNorm
+  eps: 1.0e-6
+  bias: False
+decoder_causal_mask: false
+decoder_sep_mask: true
+num_register_tokens: 0
+use_act_checkpoint: false
+share_modality_embeddings: true
+init_std: 0.02
+
+# If we want to scale with muP, we can just set params here and scaling from the base values will be computed automatically
+mup_settings:
+  use_mup: true
+  width_multiplier: 1 # = width / base model width ( = dim / dim_base )
+  mup_std: ${..init_std}
+  input_alpha: 1.0
+  output_alpha: 1.0
+  attn_rescale: true
+
+encoder_block:
+  _target_: omnidimm.model.blocks.Block
+
+  # Standard ratios
+  num_heads: ${eval:'${.dim} // 64'}
+  mlp_ratio: 4.0
+
+  # No bias
+  qkv_bias: False
+  proj_bias: False
+  mlp_bias: False
+
+  # swiglu
+  act_layer:
+    _target_: torch.nn.SiLU
+  gated_mlp: true
+
+  # qk norm
+  qk_norm: true
+
+  depth_scale_layernorm: true
+  depth_scale_attn_mlp: false
+
+  mup_settings: ${..mup_settings}
+
+decoder_block:
+  _target_: omnidimm.model.blocks.DecoderBlock
+
+  # Standard ratios
+  num_heads: ${eval:'${.dim} // 64'}
+  mlp_ratio: 4.0
+
+  # No bias
+  qkv_bias: False
+  proj_bias: False
+  mlp_bias: False
+
+  # swiglu
+  act_layer:
+    _target_: torch.nn.SiLU
+  gated_mlp: true
+
+  # qk norm
+  qk_norm: true
+
+  depth_scale_layernorm: true
+  depth_scale_attn_mlp: false
+
+  mup_settings: ${..mup_settings}

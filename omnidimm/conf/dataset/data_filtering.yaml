@@ -1,0 +1,62 @@
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Note that when using this we should turn shuffling to false.
+# This is because the model first tries to fill the shuffling buffer which makes this take a while,
+# (and the shuffling is unneeded anyways)
+data_filter_list:
+  - 6d4efe0898a44b86b28e7cff3cedbbd8 # Tree for viz
+  - 91e92a2bb3685d9ac5346c14040e51009d828f80b7ea5fa591ad4c5f13e75776 # Truck for viz
+  - 2a4fd7722a3e4d8b8ee53e86a117bdda # Turtle
+  - ea567f3ebddd44aa9f91b0eff45c9421 # Axe
+  - 851fe44ec0944ab3932d5b33af247dd2 # Yellow cartoon car
+  - 48b4cbd19f23f8069b472a9566f0fc7e785ab9d0e6f77b87f48bfaf9ae7e5fb9 # Blue figurine
+  - 1ba6963e4dcf4846954d6d1c74d20539 # Angel
+  - 0c239784edd6e86ed5ee30c7c1d9eff6cc46834838f6c472d813ae9aca946720 # Tankard
+  - 85e9540876cd400792d2f4e24fa91bd7 # Skull
+  - 849511422f8944c7a29d835c710515ab # Room
+  - f8b741ec27844a5b84063103142c8d82 # Silenced Pistol
+  - b5962aac8b634cbabde391e32cf0409c # Cable securer
+  - de82074eeb324b3f931ad3adaf3c712c # Flower
+  - afb9aff201534c148f7a721a44f157c9 # Stone pedestal
+  - 184d2895b7b3de8c79301362d33734839d56a5755e28e044257dec2d235b12f5 # Chandelier
+  - eb6820de745a4161bddeeadd3c30b553 # Barrel
+  - 4ab17a1ede0d4765bfa1fe81892d5287 # Lantern
+  - bd2472191dab4bf98e39024e570b51f7 # Spanner
+  - ada0b3a1170044abb8da9eda9d155f39 # Log house
+  - 08fdc614a8ed44e1bc88d0a5ec7953d7 # Humanoid robot
+  - a3f525fb8d666c02e7178521a0b34b4da0a810ecfc2785ebfd3cc906b16b7fad # Space gun
+  - 1a970e6456844320b3247779f68d5f2a # Apple
+  - 507dae90a1f541e0a3e2ccbee5abc333 # Pot plant
+  - effa1ebf8ea14f9cb3616aa092607328 # Brick cube
+  - 29bd3a208b734226b979b2c23b937ad9 # Shoe
+  - 8c9084be1d914f9084a1845269789dc6 # Safety knife
+  # - 22b1a77569bc49c7a082747ef76ca14b # TRAIN
+  # - 39ebe0918731b0c0a9d4077a53cec8f81b2b88ebcbe874316539b139ecfc8367 # TRAIN
+  - a56258190ab9425cacbbdab9b480ecb2 # Pillar
+  - c5a3d0ab93d9410880bc6f510c6475c2 # Knife
+  - dcd96e286a890a9222d4dfc8ab84fb5165c9cdf3e8bf9c09a5a6e8d880127424 # Pickaxe grey
+  - 0e132fca9d73fd94531e0b5298f6167246811dfa251eedb50b4ba46ce868201a # Boxes
+  - ee41fb93253cbf99721cb1da91e3f12d6477f4498b7cac4af38ddcd980403ccb # Hands
+  - 83c9e3bffc899c28ecc59268e9a782da811d371180ae695e22e048196da5feac # Grey figure
+  - bd1b88eb5932438b897228e3b6b0a58a # House
+  - bc20018ec0aebbf9a628b8993b3cf391b68aac212026c34f655ed05eb9211c91 # Well
+  - 655ab678cc3e412c9c4e9408323da050 # Tavern
+  - c1beb4c7e42d477d8c6256a7e89260e4 # Steampunk building
+  - fee9382928f4480bbc6f3dad93c3feeb # Birdbox
+  - 3ccad5e4162b4d2baaa8a07acada2754 # Wizard tower
+  - b7d855a12ed84792b4d20d862ded4e31 # Pagoda
+  - 7f8e8616688649fc9257a8698882ba23 # baloon turtle
+  - 2f8850217af0411ea4e5e2424d3d9ad5 # Clouds
+  - 47df3b3f885a4c6c97b6044f7507d5b1 # kangaroo small

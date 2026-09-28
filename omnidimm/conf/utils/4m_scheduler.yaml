@@ -1,0 +1,41 @@
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+_target_: omnidimm.training.scheduler.get_fm_scheduler
+
+weight_decay_end: null
+schedule_weight_decay: true
+scheduler: cosine # Can use cosine or inverse_sqrt-{timescale}
+min_base_lr: 0.0 # min_lr = min_base_lr * batch_size / 256
+
+power_lines_wd_scaling: true # Schedule wd from https://arxiv.org/abs/2505.13738
+cooldown_wd: true # Whether to cooldown weight decay along with LR
+wd_cooldown_type: inv_sqrt # Type of cooldown for weight decay, can be linear or inv_sqrt
+
+cooldown:
+  epochs: 10 # Epochs to cool down LR, if scheduler supports
+  steps: null # Steps to cool down LR, if scheduler supports
+  tokens: null # Total tokens (in billions) to cool down LR, if scheduler supports
+
+frozen:
+  epochs: 0 # Number of epochs where only input/output embeddings are trained
+  steps: 0 # Number of tokens where only input/output embeddings are trained
+  tokens: null # Embeddings of domains that are frozen during training
+  base_lr: ${optimizer.base_lr} # Can also specify a different base LR
+
+warmup:
+  epochs: 10 # Epochs to warmup LR, if scheduler supports
+  steps: null # Steps to warmup LR, if scheduler supports
+  tokens: null # Total tokens (in billions) to warmup LR, if scheduler supports
+

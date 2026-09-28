@@ -1,0 +1,34 @@
+# @package _global_
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - override /model: bbox
+  - _self_
+
+modality: bbox
+
+# Runtime overrides for tokenizer loading.
+token_file_extension: .txt
+tokenize_before_sharding: false
+
+train_dataset:
+  _target_: omnidimm.tokenizers.bbox.data.ObjaverseBboxDataset
+  # Directory containing <uid>.txt files with bbox coordinates
+  bbox_root: ${root}/bbox_labels
+
+test_dataset:
+  _target_: omnidimm.tokenizers.bbox.data.ObjaverseBboxDataset
+  # Directory containing <uid>.txt files with bbox coordinates
+  bbox_root: ${root}/bbox_labels

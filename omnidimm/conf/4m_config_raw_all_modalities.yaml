@@ -1,0 +1,74 @@
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Train the model over every modality that the raw-mesh sharder can produce.
+
+defaults:
+  - 4m_config
+  - override alpha_mix: all2all_varied
+  - _self_
+
+alpha_mix: all2all_varied
+
+in_domains: [
+  marvel_text,
+  t5_embedding,
+  metadata_text,
+  palette,
+  bbox,
+  raw_rgb_448,
+  image_cosmos,
+  image_cosmos_448,
+  depth_cosmos,
+  normals_v2@224,
+  mask,
+  canny_edges,
+  CLIP-B16-224,
+  DINOv2-B14-224,
+  DINOv2-B14-global,
+  mesh_cube3d,
+  voxel_grid_3dvqvae,
+  sdf_64,
+  trellis,
+  triplane,
+  nerf_outputs,
+  ulip,
+  partfield,
+]
+
+# raw_rgb_448 is an input-only modality.
+out_domains: [
+  marvel_text,
+  metadata_text,
+  palette,
+  bbox,
+  image_cosmos,
+  image_cosmos_448,
+  depth_cosmos,
+  normals_v2@224,
+  mask,
+  canny_edges,
+  CLIP-B16-224,
+  DINOv2-B14-224,
+  DINOv2-B14-global,
+  mesh_cube3d,
+  voxel_grid_3dvqvae,
+  sdf_64,
+  trellis,
+  triplane,
+  nerf_outputs,
+  ulip,
+  partfield,
+]
+all_domains: ${in_domains}

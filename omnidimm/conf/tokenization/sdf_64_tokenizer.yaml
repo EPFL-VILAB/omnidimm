@@ -1,0 +1,107 @@
+# @package _global_
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - ../pathing
+  - _self_
+
+modality: sdf_64
+
+# Runtime tokenizer config for the shard builder.
+
+model:
+  _target_: omnidimm.tokenizers.sdf.tokenizer.SDFTokenizer
+  quantizer_checkpoint: ${root}/tokenizer_checkpoints/sdf_64/checkpoint/model.safetensors
+  quantizer:
+    _target_: omnidimm.tokenizers.nn.vqvae.VQVAE
+    # Architecture
+    enc_type: conv
+    dec_type: conv
+    n_channels: 1
+    input_size_min: 64
+    input_size_max: 64
+    image_size: 64
+    patch_size: 8
+    post_mlp: True # tanh MLP before quantizer
+
+    # Quantizer
+    codebook_size: 8192
+    latent_dim: 32
+    norm_codes: True
+    quant_type: lucid
+    coef_ema_dead_code: 32.0
+    code_replacement_policy: batch_random
+    commitment_weight: 1.0
+    ema_decay: 0.99
+    kmeans_init: False
+    sync_codebook: False
+
+    dim:
+      _target_: omnidimm.tokenizers.nn.dimensionality_dependance.Dim
+      _args_: [3]
+
+train_dataset:
+  _target_: omnidimm.tokenizers.sdf.data.ObjaverseSDFDataset
+
+  sdf_config:
+    _target_: omnidimm.data.labelling.volumes.SDFConfig
+
+    gen_points_per_meter: 128
+    points_per_meter: 32
+    normalize: True
+    signed: False
+    truncate: False
+    truncation_distance: 2.0
+
+  cache: ${cache_root}/modality_data/sdfs
+
+test_dataset:
+  _target_: omnidimm.tokenizers.sdf.data.ObjaverseSDFDataset
+
+  sdf_config:
+    _target_: omnidimm.data.labelling.volumes.SDFConfig
+
+    gen_points_per_meter: 128
+    points_per_meter: 32
+    normalize: True
+    signed: False
+    truncate: False
+    truncation_distance: 2.0
+
+  cache: ${cache_root}/modality_data/sdfs
+
+train:
+  mixed_precision: null # REPLACE THIS BASED ON GPU TYPE
+  find_unused_parameters: false
+  loss:
+    recon_loss_weight: 1.0
+    commit_loss_weight: 0.1
+    recon_loss_func:
+      _target_: omnidimm.tokenizers.nn.losses.LossFunctions
+      loss_type:
+        _target_: omnidimm.tokenizers.nn.losses.LossType
+        _args_: ["l2"]
+  optim:
+    lr: 1e-5
+    weight_decay: 0.05
+    beta1: 0.9
+    beta2: 0.95
+    clip_grad_norm: 1.0
+  scheduler:
+    type: cosine
+    warmup_real_iters: 30
+  accum_steps: 8 # REPLACE THIS
+  epochs: 200 # REPLACE THIS
+  debug_global_steps: null

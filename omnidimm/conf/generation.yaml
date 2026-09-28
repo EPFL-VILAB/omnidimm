@@ -1,0 +1,287 @@
+---
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - config
+  - model@gen_text_tokenizer: 4m_text_tokenizer
+  - dataset@multimodal_dataset: multimodal
+  - dataset@data_filtering: data_filtering
+  # Shared model configuration for the A2A and SR checkpoints.
+  - training_config: a2a_1B
+  # Override training paths with the generation asset paths.
+  - pathing
+  # Per-modality sampling parameters.
+  - sampler
+  # Match the single masking option used by the text modalities below.
+  - override alpha_mix: all2all_base
+  - _self_
+
+# ---------- Inference-time overrides of the training defaults inherited above ----------
+batch_size: 1
+load_pretrained: false        # generation pipelines load weights manually after instantiate
+use_wandb: false
+debug: false
+generation_mode: custom
+test_tok_noising: false
+use_original_data: false
+detokenize_input_data: false
+# Route TRELLIS detokenization through the token-conditioned diffusion decoder
+# (requires diffusion_decoder_* paths set on the trellis tokenizer config).
+use_diffusion_decoder: false
+# The chained generator bypasses the dataloader's masking so the "budget" knobs only need
+# to resolve, not be tight. Setting them large means we don't accidentally clip token
+# counts on configs with many modalities.
+num_input_tokens: 100000
+num_target_tokens: 100000
+
+distributed:
+  find_unused_parameters: true
+
+log_non_metrics: true
+name: null
+
+seed: 78 # To vary the order of the generated samples change the seed, else it is deterministic
+multimodal_dataset:
+  split: test
+  num_workers: 0
+  deterministic: false
+  n_repeats: 1 # Repeats are not needed for sampling generation targets
+  shuffle_shards: false
+  shuffle_buffer_load: 1
+  shuffle: false
+  shuffle_buffer_repeat: 1
+  data_filter_list: ${data_filtering.data_filter_list} # Filter list for uids, if specified
+  modality_transforms:
+    raw_rgb:
+      use_random_background: false
+  masking:
+    mv_ordering_type: fixed
+    # Modalities the cooldown-adaptation checkpoint was trained against without — the
+    # dataloader's masking expects this to filter them. Override on the CLI for older
+    # checkpoints (e.g. `+multimodal_dataset.masking.subset_modalities_missing=[trellis]`).
+    subset_modalities_missing: [trellis, t5_embedding, metadata_text]
+
+fourm_text_tokenizer: ${gen_text_tokenizer}
+
+# Load the T5 encoder when a caption embedding is requested.
+t5_encoder:
+  model_name: ${oc.env:OMNIDIMM_T5_MODEL_NAME,google/t5-v1_1-xxl}
+  dtype: ${oc.env:OMNIDIMM_T5_DTYPE,bfloat16}
+  max_length: 256
+  cache_dir: ${oc.env:OMNIDIMM_T5_CACHE_DIR,null}
+
+# Path to the model checkpoint
+model_pth: null # REPLACE WITH PATH TO MODEL
+
+# Tokenizer config names per modality
+# Will be contructed in the generation script
+mod_toks:
+  marvel_text: marvel_text
+  bbox: bbox
+  raw_rgb_448: raw_rgb
+  image_cosmos: image_cosmos
+  image_cosmos_448: image_cosmos_448
+  sdf_64: sdf_64_tokenizer
+  triplane: triplane
+  nerf_outputs: nerf_outputs_tokenizer
+  voxel_grid_3dvqvae: voxel_grid_tokenizer
+  CLIP-B16-224: features
+  DINOv2-B14-224: features
+  DINOv2-B14-global: features
+  canny_edges: canny_edges
+  depth_cosmos: depth_cosmos
+  mask: mask
+  mesh_cube3d: mesh_cube3d
+  trellis: trellis_tok
+  normals_v2@224: normals_224
+  palette: palette
+  partfield: partfield_tokenizer
+  ulip: ulip_tokenizer
+
+mod_models:
+  CLIP-B16-224: CLIP-B16-224
+  DINOv2-B14-224: DINOv2-B14-224
+  DINOv2-B14-global: DINOv2-B14-global
+
+# Hacky fix to make image gen naively play nice
+# TODO: generalise generation to multiple views
+
+# These should be the same here (otherwise we're sampling a random # of views which is bad)
+min_views: 4
+max_views: 4
+
+modality_info:
+  bbox:
+    keep: ["all"]
+  marvel_text:
+    keep: ["all"]
+  metadata_text:
+    keep: ["all"]
+  t5_embedding:
+    keep: ["all"]
+  palette:
+    keep: ["all"]
+# Generation mode (set up top in the inference-defaults block)
+# --------------------------------
+
+metrics_to_compute:
+  cross_modal: false
+  prompt_alignment: false
+  appearance: false
+
+io_modality_info:
+  image_cosmos:
+    target_toks: 0
+  image_cosmos_448:
+    target_toks: 0
+  depth_cosmos:
+    target_toks: 0
+  unposed_image_cosmos:
+    target_toks: 0
+  canny_edges:
+    target_toks: 0
+  mask:
+    target_toks: 0
+  CLIP-B16-224:
+    target_toks: 0
+  DINOv2-B14-224:
+    target_toks: 0
+  DINOv2-B14-global:
+    # Global DINOv2 uses 16 tokens per view.
+    target_toks: 16
+  normals_v2@224:
+    target_toks: 0
+batches_to_test: 25
+
+# If generation_mode is set to 'custom' use cond_domains and target_domains, otherwise ignore
+# --------------------------------
+# Domains that are used as conditioning
+cond_domains: null
+# Domains that are predicted. The order given is the order in which the domains are predicted one-by-one
+target_domains: null
+
+# Chained generation schedules
+# The value for each parameter can either be a dictionary or a string/float/int
+# In case it's a dictionary, we will use the value for each modality
+# If a given modality is not listed we will use the value for 'default'
+# --------------------------------
+
+# Generation settings
+# -------------------
+# Generation scheme for each target modality
+# maskgit or roar for image-like modalities, and autoregressive for sequence modalities
+autoregression_schemes:
+  text: autoregressive
+  bbox: autoregressive
+  default: roar
+# Integers that specify in how many steps each target modality should be decoded
+# For example, if predicting an image of 196 tokens in 49 steps with a linear decoding schedule,
+# each step decodes 4 tokens, or when specifying 1 step, the entire image is predicted in a single
+# forward pass. Depending on the input and target modalities, generation requires fewer or more
+# steps. For example, RGB→normal can be predicted well in a single step, but tasks like
+# caption→RGB require multiple generation steps.
+# Specify each case as cond_domain__to__target_domain, e.g., text__to__image
+# or text-depth__to__image-point_cloud (for text and depth as conditioning domains and
+# image__to__point_cloud chained generation).
+# If autoregression_scheme is autoregressive, decoding_steps is ignored.
+decoding_steps:
+  text: null
+  bbox: null
+  default: 1
+  raw_rgb-DINOv2-B14-224__to__DINOv2-B14-224: 4
+  depth_cosmos-DINOv2-B14-224__to__DINOv2-B14-224: 4
+  depth_cosmos__to__DINOv2-B14-224: 5
+  raw_rgb__to__DINOv2-B14-224: 5
+  raw_rgb__to__CLIP-B16-224: 5
+  raw_rgb-DINOv2-B14-224__to__CLIP-B16-224: 5
+  raw_rgb-CLIP-B16-224__to__DINOv2-B14-224: 5
+  raw_rgb-DINOv2-B14-224__to__image_cosmos: 20
+  raw_rgb-CLIP-B16-224__to__image_cosmos: 20
+  raw_rgb-text__to__DINOv2-B14-224: 5
+  raw_rgb-text-DINOv2-B14-224__to__image_cosmos: 20
+  raw_rgb-DINOv2-B14-224-CLIP-B16-224__to__DINOv2-B14-224: 4
+  raw_rgb-DINOv2-B14-224-CLIP-B16-224__to__CLIP-B16-224: 4
+  raw_rgb-DINOv2-B14-224-CLIP-B16-224__to__image_cosmos: 20
+  raw_rgb-CLIP-B16-224-DINOv2-B14-224__to__CLIP-B16-224: 4
+  raw_rgb-CLIP-B16-224-DINOv2-B14-224__to__DINOv2-B14-224: 4
+  raw_rgb-CLIP-B16-224-DINOv2-B14-224__to__image_cosmos: 20
+  raw_rgb-DINOv2-B14-224-DINOv2-B14-global__to__DINOv2-B14-224: 4
+  raw_rgb-DINOv2-B14-224-DINOv2-B14-global__to__image_cosmos: 20
+  image_cosmos-DINOv2-B14-224__to__DINOv2-B14-224: 4
+  image_cosmos-DINOv2-B14-224__to__image_cosmos: 16
+  depth_cosmos-DINOv2-B14-224__to__depth_cosmos: 16
+  image_cosmos-DINOv2-B14-224__to__depth_cosmos: 20
+  image_cosmos-DINOv2-B14-224-depth_cosmos__to__image_cosmos: 16
+  raw_rgb-DINOv2-B14-224__to__depth_cosmos: 20
+  raw_rgb-DINOv2-B14-224-depth_cosmos__to__image_cosmos: 20
+
+# Type of decoding schedule that specifies how many tokens are being decoded at which decoding step
+# ONLY APPLICABLE FOR autoregression_scheme=maskgit
+# cosine starts and ends with a small number of decoded tokens, but decodes many
+# in the middle of the schedule. linear decodes the same number of tokens each time step.
+token_decoding_schedules:
+  default: null
+  image_cosmos: cosine
+
+# Temperature settings
+# -------------------
+# Sampling temperatures for each target modality
+temps:
+  text: 0.3
+  bbox: 0.3
+  default: 0.0
+# Temperature sampling schedules for each target modality. constant keeps the temperature constant
+# for the duration of decoding, linear linearly decays the temperature from the indicated
+# temperature down to zero, and onex:{min_t}:{power} decays the temperature proportional to
+# x^-power from the starting temperature until the minimum temperature min_t.
+temp_schedules: constant
+
+# Classifier-free guidance (cfg) settings
+# -------------------
+# Cfg scales for each target modality. A value of 1.0 means no guidance is
+# performed. Values > 1.0 perform positive guidance, values between 0.0 and 1.0 perform weak
+# guidance, 0.0 is equal to an unconditional case, and lower values perform negative guidance.
+cfg_scales:
+  text: 1.0
+  bbox: 1.0
+  DINOv2-B14-224: 2.0
+  image_cosmos: 2.0
+  default: 2.0
+cfg_schedules: constant
+# If cfg_grow_conditioning=true, each completed modality is added to the cfg conditioning.
+cfg_grow_conditioning: true
+# Include IO targets in classifier-free guidance when enabled.
+cfg_include_io_targets: false
+
+# Top-k & top-p sampling settings
+# -------------------
+# When top_p > 0.0, keep only the top tokens with cumulative probability >= top_p
+# (a.k.a. nucleus filtering).
+top_p: 0.8
+# When top_k > 0, keep only the top k tokens with highest probability (a.k.a. top-k filtering).
+top_k: 0
+
+is_compute_modality_metrics: false # If true, compute metrics for each modality
+novel_view_generation: false # Enable/disable novel view generation
+
+# Camera pose generation settings (only used if novel_view_generation=true)
+camera_pose_config:
+  # Options:
+  # 1) camera pose generation: "random", "circular", "hemisphere"
+  # 2) reference pose: "interpolation", "perturbation"
+  # 3) customized camera pose input: "customized"
+  # 4) default for single-view real object: "front_view_default"
+  pose_generation_method: "random"
+  radius: 2.0

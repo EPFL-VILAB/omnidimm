@@ -1,0 +1,57 @@
+# @package _global_
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - ../pathing
+  - ../model@model.quantizer: partfield
+  - _self_
+
+modality: partfield
+
+# Runtime tokenizer config for the shard builder.
+
+model:
+  _target_: omnidimm.tokenizers.partfield.tokenizer.PartfieldTokenizer
+
+  quantizer_checkpoint: ${root}/tokenizer_checkpoints/partfield/checkpoint/last.pth
+  quantizer:
+    # I used 224 by mistake, but it shouldn't matter. It affects primarily the positional
+    # embedding, which is just interpolated to the correct image size. Seeing as the model was
+    # trained on triplanes of size 128 anyways, it should be fine.
+    image_size: 224
+
+  # These are defaults that were used for eval in training
+  # They can be overridden if wanted at runtime
+  input_size_decode: 128
+  num_decode_timesteps: 1
+  decode_noise_schedule:
+    _target_: omnidimm.tokenizers.nn.schedulers.DDIMScheduler
+
+    num_train_timesteps: 1000 # number of diffusion steps during training
+    beta_schedule: linear # noise schedule
+    prediction_type: ${model.quantizer.prediction_type}
+    thresholding: true
+    clip_sample: true
+    zero_terminal_snr: true
+
+train_dataset:
+  _target_: omnidimm.tokenizers.partfield.data.ObjaversePartFieldDataset
+
+  cache: ${cache_root}/modality_data/partfield
+
+test_dataset:
+  _target_: omnidimm.tokenizers.partfield.data.ObjaversePartFieldDataset
+
+  cache: ${cache_root}/modality_data/partfield

@@ -1,0 +1,54 @@
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Most values are taken from
+# https://github.com/apple/ml-4m/blob/main/cfgs/default/tokenization/vqvae/sam_instance/ViTB-ViTB_1k_224_64.yaml
+_target_: omnidimm.tokenizers.mask.tokenizer.PosedMaskTokenizer
+# This is necessary to avoid instantiating the VQVAE model, which requires extra
+# parameters computed in the tokenizer initialization
+_recursive_: false
+
+image_size: 224
+patch_size: 16
+num_tokens: 1024
+tokens_dims: 1024
+append_ndc: true
+coef_ema_dead_code: 32.0
+
+use_pretrained: true
+# The following model is used if use_pretrained is true
+pretrained_model: EPFL-VILAB/4M_tokenizers_sam-instance_1k_64
+
+# The following model is only use if use_pretrained is false
+# In this case, pretrained_model is ignored and a new model is created
+vqvae_model:
+  _target_: omnidimm.tokenizers.nn.vqvae.VQVAE
+
+  image_size: ${..image_size}
+  # n_channels from https://github.com/apple/ml-4m/blob/main/fourm/data/modality_info.py#L200
+  n_channels: 1
+  enc_type: vit_b_enc
+  dec_type: vit_b_dec
+  post_mlp: true
+  patch_proj: true
+  patch_size: ${..patch_size}
+  quant_type: lucid
+  codebook_size: ${..num_tokens}
+  latent_dim: ${..tokens_dims}
+  norm_codes: true
+  code_replacement_policy: batch_random
+  ema_decay: 0.99
+  commitment_weight: 1.0
+  kmeans_init: false
+  out_conv: true

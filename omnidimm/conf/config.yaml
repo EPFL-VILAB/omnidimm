@@ -1,0 +1,54 @@
+---
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - pathing
+  - _self_
+  - override hydra/hydra_logging: disabled
+
+# Reproducibility
+seed: 3407
+
+# Hardware
+device: cuda
+distributed:
+  world_size: 1 # Number of distributed processes
+  local_rank: 0
+  backend: nccl
+  url: env:// # url used to set up distributed training
+  find_unused_parameters: false
+
+# Misc
+save_dir: ${root} # CHANGE ME
+debug: false
+open3d_verbosity: 0 # See open3d.utility.VerbosityLevel for levels (0 is errors only)
+profile_model: false # Whether to profile training components
+
+# Hydra configuration
+hydra:
+  output_subdir:
+  run:
+    dir: ${run_dir}
+  job:
+    chdir: true
+    config:
+      override_dirname:
+        exclude_keys:
+          - seed
+          - device
+          - distributed.*
+          - save_dir
+          - experiment
+          - debug

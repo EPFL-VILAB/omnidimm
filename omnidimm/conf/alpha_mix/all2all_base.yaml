@@ -1,0 +1,103 @@
+# @package _global_
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+# All low res modalities sampled with 0.5 weight for both input and target
+
+sampling_weights: null
+
+modality_info:
+  image_cosmos:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  image_cosmos_448:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  canny_edges:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  normals_v2@224:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  mask:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  depth_cosmos:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  CLIP-B16-224:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  DINOv2-B14-224:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  DINOv2-B14-global:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  triplane:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  voxel_grid_3dvqvae:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  nerf_outputs:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  sdf_64:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  mesh_cube3d:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  ulip:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  partfield:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  trellis:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+  palette:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+    keep: ["random"]
+  marvel_text:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+    keep: ["random"]
+    # Keep the special token 100% of the time, but it will be span masked like the rest of the text
+    type_tok_keep_prob: [1.0]
+    # Whether to allow masking for the special token type indicator or force it to be always an input
+    # TODO: currently not implemented
+    mask_type_tok: [true]
+  metadata_text:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+    keep: ["random"]
+    type_tok_keep_prob: [1.0]
+    mask_type_tok: [true]
+  t5_embedding:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+    keep: ["random"]
+  bbox:
+    input_alphas: [0.5]
+    target_alphas: [0.5]
+    keep: ["random"]
+  raw_rgb_448:
+    input_alphas: [0.5]
+    # Raw RGB is an input-only modality
+    target_alphas: [0.0]

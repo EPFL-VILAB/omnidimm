@@ -1,0 +1,40 @@
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+_target_: omnidimm.training.optim.get_fm_optimizer
+_recursive_: false
+
+base_lr: 0.0001 # peak lr = base_lr
+frozen_model_base_lr: null # Base LR bound for frozen model
+weight_decay: 0.05 # wd = weight_decay * width_mult * batch_size / data_mult in the base case
+accum_iter: ${accum_iter}
+filter_bias_and_bn: true
+skip_list: null
+get_num_layer: null
+get_layer_scale: null
+decoder_decay: null
+no_lr_scale_list: []
+
+algorithm:
+  _target_: torch.optim.AdamW
+  _partial_: true
+
+  eps: 1.0e-8
+  betas: [0.9, 0.95]
+  # NOTE: on torch 2.7+, both `fused=True` and the default `_single_tensor_adam`
+  # path are auto-compiled by torch and crash inside DTensor sharding-prop on
+  # FSDP2 sharded params. `foreach=True` (multi_tensor) is the ONLY Adam path
+  # torch doesn't auto-compile, so it's the one that's stable here.
+  fused: false
+  foreach: true

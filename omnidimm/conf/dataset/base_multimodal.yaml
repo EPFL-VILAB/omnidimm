@@ -1,0 +1,182 @@
+---
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+_target_: omnidimm.data.shards.build_wds_fm_pretraining_dataloader
+_recursive_: false
+
+multimodal_dataset_root: ${root}/multimodal_wds
+
+split: train
+
+augmentations_enabled: false
+augmentations_file_name: ${root}/multimodal_wds/augmentations.json
+num_augmentations: 20
+
+# 4M uses shards of 1_000 - 10_000 samples (https://github.com/apple/ml-4m/blob/main/README_DATA.md)
+shard_maxcount: 1000
+shard_pattern: shard-%05d.tar
+
+# If we want to only load certain uids, we can specify them here as a list
+data_filter_list: null
+
+# `data_filter_list` is applied per SAMPLE, so on its own it still streams every shard
+# until a wanted UID turns up (minutes on the 49-shard test split, since shards are
+# sampled at random). Set `restrict_shards_to_filter: true` to first resolve which shards
+# hold those UIDs via the checked-in UID -> shard index (`slmm/data/indices/`) and read
+# only those. Off by default because the index only covers the `cap3d_filtered` subset —
+# a filter list of UIDs from another subset (gso / modelnet40 / oo3d / …) would raise.
+# `shard_allowlist` pins the shard list directly instead, e.g. [shard-00035.tar], and
+# takes precedence over `restrict_shards_to_filter`.
+restrict_shards_to_filter: false
+shard_allowlist: null
+shard_index_subset: cap3d_filtered
+
+# Arguments to _target_ instantiation
+modalities: ${all_domains}
+modality_info: ${modality_info}
+# Analogous to https://github.com/apple/ml-4m/blob/main/fourm/data/modality_info.py
+# Modality transforms only applied if data_transform is defined as a partial AbstractTransform
+modality_transforms:
+  mesh_cube3d:
+    _target_: omnidimm.data.transforms.TokTransform
+  point_cloud:
+    _target_: omnidimm.data.transforms.TokTransform
+  triplane:
+    _target_: omnidimm.data.transforms.TokTransform
+  nerf_outputs:
+    _target_: omnidimm.data.transforms.TokTransform
+  trellis:
+    _target_: omnidimm.data.transforms.TokTransform
+  voxel_grid_3dvqvae:
+    _target_: omnidimm.data.transforms.TokTransform
+  ulip:
+    _target_: omnidimm.data.transforms.TokTransform
+  partfield:
+    _target_: omnidimm.data.transforms.TokTransform
+  image_cosmos:
+    _target_: omnidimm.data.transforms.TokTransform
+  image_cosmos_448:
+    _target_: omnidimm.data.transforms.TokTransform
+  depth_cosmos:
+    _target_: omnidimm.data.transforms.TokTransform
+  normals_v2@224:
+    _target_: omnidimm.data.transforms.TokTransform
+  mask:
+    _target_: omnidimm.data.transforms.TokTransform
+  canny_edges:
+    _target_: omnidimm.data.transforms.TokTransform
+  DINOv2-B14-224:
+    _target_: omnidimm.data.transforms.TokTransform
+  CLIP-B16-224:
+    _target_: omnidimm.data.transforms.TokTransform
+  DINOv2-B14-global:
+    _target_: omnidimm.data.transforms.TokTransform
+  bbox:
+    _target_: omnidimm.data.transforms.BboxTransform
+  marvel_text:
+    _target_: omnidimm.data.transforms.CaptionTransform
+    multiple_captions: true
+  metadata_text:
+    _target_: omnidimm.data.transforms.MetadataTextTransform
+    multiple_captions: true
+  t5_embedding:
+    _target_: omnidimm.data.transforms.CaptionEmbTransform
+  raw_rgb_448:
+    _target_: omnidimm.data.transforms.RGBTransform
+    _recursive_: false
+
+    # Force only one input view in transform to save compute time
+    force_single_view: true
+
+    imagenet_default_mean_and_std: true
+    image_size: ${modality_info.raw_rgb_448.image_size}
+    use_random_background: false
+
+    center_wrt_bbox: true
+    transform_colour: true
+
+    # Store all pre-processed backgrounds as variable to save time at the
+    # expense of more memory consumption.
+    # Only used if use_random_background is True and the raw_rgb processing uses torc tensors
+    # and batched execution
+    load_in_memory: true
+
+    # Probability of using the same image as background for all images in the batch
+    same_image_probability: 0.5
+
+    background_dataset:
+      _target_: torchvision.datasets.DTD
+
+      root: ${oc.env:SCRATCH}
+
+      # Some torchvision datasets download data regardless of whether the data is already present
+      # Set this flag to false if this is the case and the data is already present
+      download: true
+
+data_transform:
+  _target_: omnidimm.data.transforms.UnifiedDataTransform
+
+masking:
+  _target_: omnidimm.data.masking.UnifiedMasking
+
+  modalities: ${..modalities}
+  modality_info: ${modality_info}
+
+  text_tokenizer: ${fourm_text_tokenizer}
+
+  # Token ranges are lists with [min_tokens, num_tokens]
+  # If min_tokens = null, then min_tokens is set to num_tokens
+  input_tokens_range:
+    - null
+    - ${num_input_tokens}
+  target_tokens_range:
+    - null
+    - ${num_target_tokens}
+
+  max_tries: 100
+  eps: 1.0e-9
+  keep_prob_decay_factor: 0.9
+
+  mv_ordering_type: per_modality_random # Can be {"per_modality_random", "shared_random", "fixed"}
+  max_possible_mv_views: ${max_possible_mv_views}
+
+  min_tokens_per_sample:
+    input:
+      image_cosmos: 0
+      trellis: 0
+    target:
+      image_cosmos: 0
+      trellis: 0
+
+  num_view_sampling_strategy: geometric # Can be {"geometric", "uniform"}
+  view_sampling_geometric_p: 0.33 # Only used if num_view_sampling_strategy is geometric
+
+modality_name_map: null
+seed: ${seed}
+deterministic: false # deterministic seems to use too much memory due to node/loader splitting
+
+# Whether to randomly sample shards or cycle through them
+shuffle_shards: true
+
+# The buffer should be kept small, as the memory use scales with the buffer size
+# Its very likely to go OOM if the buffer is too large
+shuffle: true
+shuffle_buffer_load: 250
+
+# Only used if the number of repeats is above 1
+n_repeats: 10 # Can help if dataloading speed is an issue, causes less loading overhead
+shuffle_buffer_repeat: 1250
+
+debug: ${debug}

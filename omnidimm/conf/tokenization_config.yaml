@@ -1,0 +1,97 @@
+---
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - config
+  - _self_
+  - dataset@train_dataset: objaverse
+  - dataset@test_dataset: objaverse
+  - model: null
+  - tokenization: null
+
+# Training
+epochs: 300
+save_epochs: 10
+
+load_pretrained: true # Whether to load model from a specified checkpoint
+
+# Evaluation
+eval_only: false
+eval_epochs: 10
+
+# Logging
+use_wandb: true
+
+# Misc
+experiment: ${modality}_tokenization
+debug: false
+
+train_dataset:
+  partition: train
+
+test_dataset:
+  partition: test
+
+# Dataloaders
+train_dataloader:
+  _target_: torch.utils.data.DataLoader
+  batch_size: 128
+  shuffle: true
+  num_workers: 10
+  drop_last: true
+  pin_memory: true
+  persistent_workers: true
+  prefetch_factor: 4
+
+test_dataloader:
+  _target_: torch.utils.data.DataLoader
+  batch_size: 128
+  shuffle: false
+  num_workers: 10
+  drop_last: false
+  pin_memory: true
+  persistent_workers: true
+  prefetch_factor: 4
+
+# Hydra configuration
+hydra:
+  job:
+    config:
+      override_dirname:
+        exclude_keys:
+          - seed
+          - device
+          - distributed.backend
+          - distributed.url
+          - distributed.find_unused_parameters
+          - accelerator_kwargs.*
+          - wandb_kwargs.*
+          - save_dir
+          - experiment
+          - use_wandb
+          - eval_only
+          - tokenization
+          - eval_epochs
+          - save_epochs
+          - train_dataset.name
+          - train_dataset.root
+          - test_dataset.name
+          - test_dataset.root
+          - train_dataloader.num_workers
+          - test_dataloader.batch_size
+          - test_dataloader.shuffle
+          - test_dataloader.num_workers
+          - test_dataloader.drop_last
+          - debug

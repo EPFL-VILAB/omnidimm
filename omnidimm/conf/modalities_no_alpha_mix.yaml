@@ -1,0 +1,569 @@
+# @package _global_
+---
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# This file is a duplicate of `modalities.yaml` with the nested `alpha_mix` default removed.
+# Used by 4m_config.yaml for `.@eval_modalities` so that the second compose of modality_info
+# does not re-apply an alpha_mix at root (which would clobber any CLI-level alpha_mix override).
+# Keep this file in sync with modalities.yaml — only the alpha_mix line should differ.
+defaults:
+  - model@fourm_text_tokenizer: 4m_text_tokenizer
+  - model@mesh_cube3d_tokenizer: mesh_cube3d
+  - model@voxel_grid_3dvqvae_tokenizer: voxel_grid_3dvqvae
+  - model@text_tokenizer: text
+  - model@bbox_tokenizer: bbox
+  - model@marvel_text_tokenizer: marvel_text
+  - model@metadata_text_tokenizer: metadata_text
+  - model@text_embedding_tokenizer: marvel_text
+  - model@triplane_tokenizer: triplane
+  - model@image_cosmos_tokenizer: image_cosmos
+  - model@nerf_outputs_tokenizer: nerf_outputs
+  - model@sdf_64_tokenizer: sdf_64
+  - model@canny_edges_tokenizer: canny_edges
+  - model@dinov2_224_tokenizer: DINOv2-B14-224
+  # Do NOT use "global" substring to any variable as it's a reserved Hydra keyword
+  # and may cause unexpected issues
+  - model@dinov2_glob_tokenizer: DINOv2-B14-global
+  - model@clip_224_tokenizer: CLIP-B16-224
+  - model@normals_v2@224_tokenizer: normals_224
+  - model@mask_tokenizer: mask
+  # Note that the image cosmos tokenizer is used to tokenize depth, this is not an error
+  - model@depth_cosmos_tokenizer: image_cosmos
+  - model@palette_tokenizer: palette
+  - model@ulip_tokenizer: ulip
+  - model@partfield_tokenizer: partfield
+  - model@trellis_tokenizer: trellis_tok
+  - model@raw_rgb: raw_rgb
+  - _self_
+
+# Analogous to https://github.com/apple/ml-4m/blob/main/fourm/data/modality_info.py
+# Added alphas mixture analogous to
+# https://github.com/apple/ml-4m/tree/main/cfgs/default/4m/alphas_mixture
+# - type can be "non_seq" for non-sequential inputs, "seq_text" for a string or list of strings
+#     to be encoded with the text tokenizer, "seq_token" for a sequence of tokens
+#     (e.g., DINOv2 global tokens), or "input_only_seq_tokens" for an input-only sequence
+#     of tokens (e.g., T5 tokens). We include another type, "multi_non_seq", which is for
+#     non-sequential outputs with multiple views. In this case, the number
+#     of views need to be specified
+# - alphas are used for Dirichlet sampling. You can define a list of Dirichlet concentration values
+#    making sure the length of the involved modalities is the same for both input and output.
+#    In this case, one of the indices of the list is chosen at random and then the concentration
+#    values for such index are used consistently accross modalities.
+#    Alphas can take any positive value and express a relative weight.
+# - min_tokens and max_tokens indicates the range of how many tokens are there per sample
+# - path is used in the WDS unified dataset to map the key of the saved shard to the modality name
+#    we set it to "${modality}_tokens" for pre-tokenized modalities to deambiguate from centers
+#    (see omnidimm.data.raw_shards and the shard writer)
+# - requires_centers is used to determine whether centers should be expected in the multimodal
+#     dataset and then loaded by the WDS unified dataset.
+# - The "path" in these definitions should be the key the shard writer saves
+#     when sharding. Most of the time this is just the modality name with ".tokens" suffix,
+#     but for e.g. text (which is untokenized) it can be different.
+
+# NOTE: when we are training on differing input and output modalities, we need to set the
+#       input_alphas to 0 for the modalities that are only used as targets and target_alphas
+#       to 0 for the modalities that are only used as inputs. This is because the alphas
+#       are still used to sample the input and output modalities, even if they are not used.
+
+# Vocabulary size:
+# Base vocabulary size in the text tokenizer
+# + num_sentinels (specified in dataset/multimodal.yaml config)
+# + palette/bbox tokens v0=0,...,<num_extra_tokens>, v1=0,...,<num_extra_tokens>, ..., v<num_extra_token_types>=0,...,<num_extra_tokens>
+# + padding offset
+vocab_size: ${eval:'${text_tokenizer.vocab_size} + ${fourm_text_tokenizer.num_extra_tokens} * ${fourm_text_tokenizer.num_extra_token_types} + ${fourm_text_tokenizer.num_sentinels} + ${text_tokenizer.padding_offset}'}
+# UNPOSED MULTIVIEW MODALITIES:
+# - unposed_multiview: set to True if the modality is unposed multiview, i.e., it has multiple views
+#   but the views do not have associated camera intrinics and extrinsics.
+# - You can use tokens from different modalities for this, but for now i've found you have to
+#   make a symlink to those tokens with the same name as the new modality.
+
+# Default min and max views for all multi* type modalities
+min_views: 1
+max_views: 5
+
+# Currently for unposed mv modalities, we need to know how many views are possible
+# For now this can be set to 100, but in the future we may want to expand this
+# possibly when we change how the embedding works
+max_possible_mv_views: 100
+
+sampling_weights: null
+
+modality_info:
+  raw_rgb_448:
+    image_size: 448
+    patch_size: 16
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.MultiviewImageEncoderEmbedding
+      num_channels: 3
+      sincos_pos_emb: false
+      centers_dim: 8
+      patch_size: ${..patch_size}
+      image_size: ${..image_size}
+      mask_centers_prob: 0.5
+    id: ${hash:raw_rgb_448}
+    min_tokens: 0
+    max_tokens: ${eval:'(${.image_size} // ${.patch_size}) ** 2'}
+    min_views: 1 # ${min_views}
+    max_views: 1 # ${max_views}
+    type: multi_img
+    path: raw_rgb_448.images
+    requires_centers: true
+    noise_centers: 1.0e-3
+    centers_name: .${.image_size}_${.patch_size}
+    is_3d: false
+  image_cosmos_448:
+    image_size: 448
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.Dense3DEncoderEmbedding
+      vocab_size: ${image_cosmos_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${..image_size} // ${image_cosmos_tokenizer.patch_size})'}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.Dense3DDecoderEmbedding
+      vocab_size: ${image_cosmos_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${..image_size} // ${image_cosmos_tokenizer.patch_size})'}
+    id: ${hash:image_cosmos_448}
+    min_tokens: 0
+    max_tokens: ${eval:'(${.image_size} // ${image_cosmos_tokenizer.patch_size}) ** 2'}
+    min_views: ${min_views}
+    max_views: ${max_views}
+    type: multi_non_seq
+    path: image_cosmos_448.tokens
+    requires_centers: true
+    noise_centers: 1.0e-3
+    is_3d: false
+  image_cosmos:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.Dense3DEncoderEmbedding
+      vocab_size: ${image_cosmos_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${image_cosmos_tokenizer.image_size} // ${image_cosmos_tokenizer.patch_size})'}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.Dense3DDecoderEmbedding
+      vocab_size: ${image_cosmos_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${image_cosmos_tokenizer.image_size} // ${image_cosmos_tokenizer.patch_size})'}
+    id: ${hash:image_cosmos}
+    min_tokens: 0
+    max_tokens: ${eval:'(${image_cosmos_tokenizer.image_size} // ${image_cosmos_tokenizer.patch_size}) ** 2'}
+    min_views: ${min_views}
+    max_views: ${max_views}
+    type: multi_non_seq
+    path: image_cosmos.tokens
+    requires_centers: true
+    noise_centers: 1.0e-3
+    is_3d: false
+  triplane:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.GridTokenEncoderEmbedding
+      vocab_size: ${triplane_tokenizer.quantizer.codebook_size}
+      image_size: ${triplane_tokenizer.quantizer.image_size}
+      patch_size: ${triplane_tokenizer.quantizer.patch_size}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.GridTokenDecoderEmbedding
+      vocab_size: ${triplane_tokenizer.quantizer.codebook_size}
+      image_size: ${triplane_tokenizer.quantizer.image_size}
+      patch_size: ${triplane_tokenizer.quantizer.patch_size}
+    id: ${hash:triplane}
+    min_tokens: 0
+    max_tokens: ${eval:'(3 * (${triplane_tokenizer.quantizer.image_size} // ${triplane_tokenizer.quantizer.patch_size}) ** 2)'}
+    type: non_seq
+    path: triplane.tokens
+    requires_centers: true
+    is_3d: true
+  voxel_grid_3dvqvae:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.Dense3DEncoderEmbedding
+      vocab_size: ${voxel_grid_3dvqvae_tokenizer.codebook_size}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.Dense3DDecoderEmbedding
+      vocab_size: ${voxel_grid_3dvqvae_tokenizer.codebook_size}
+    id: ${hash:voxel_grid_3dvqvae}
+    min_tokens: 0
+    max_tokens: ${eval:'(${voxel_grid_3dvqvae_tokenizer.input_size_max} // 8) ** 3'}
+    type: non_seq
+    path: voxel_grid_3dvqvae.tokens
+    requires_centers: true
+    is_3d: true
+  bbox:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.SequenceEncoderEmbedding
+      vocab_size: ${vocab_size}
+      max_length: ${bbox_tokenizer.max_length}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.SequenceDecoderEmbedding
+      vocab_size: ${vocab_size}
+      max_length: ${bbox_tokenizer.max_length}
+    id: ${hash:bbox}
+    min_tokens: 0
+    max_tokens: ${bbox_tokenizer.max_length}
+    type: seq_text
+    path: bbox.text
+    is_3d: false
+  marvel_text:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.SequenceEncoderEmbedding
+      vocab_size: ${vocab_size}
+      max_length: ${marvel_text_tokenizer.max_length}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.SequenceDecoderEmbedding
+      vocab_size: ${vocab_size}
+      max_length: ${marvel_text_tokenizer.max_length}
+    id: ${hash:marvel_text}
+    min_tokens: 0
+    max_tokens: ${marvel_text_tokenizer.max_length}
+    # Use this setting to make multiple text modality variations from the same data easily
+    captions_to_keep:
+      - caption
+      - marvel_level_1
+      - marvel_level_2
+      - marvel_level_3
+      - marvel_level_4
+      - marvel_level_5
+    type: seq_text
+    path: marvel_text.text
+    is_3d: false
+  metadata_text:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.SequenceEncoderEmbedding
+      vocab_size: ${vocab_size}
+      max_length: ${metadata_text_tokenizer.max_length}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.SequenceDecoderEmbedding
+      vocab_size: ${vocab_size}
+      max_length: ${metadata_text_tokenizer.max_length}
+    id: ${hash:metadata_text}
+    min_tokens: 0
+    max_tokens: ${metadata_text_tokenizer.max_length}
+    # Use this setting to make multiple text modality variations from the same data easily
+    captions_to_keep:
+      - human_name
+      - human_tags
+      - human_description
+      - name_and_components
+      - shape_and_geometry
+      - texture_and_materials
+      - colors
+      - contextual_environment
+    type: seq_text
+    path: metadata_text.text
+    is_3d: false
+    is_subset: true
+  t5_embedding:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.SequenceEmbEncoderEmbedding
+      max_length: ${text_embedding_tokenizer.max_length}
+    decoder_embedding: null
+    id: ${hash:t5_embedding}
+    min_tokens: 0
+    max_tokens: ${text_embedding_tokenizer.max_length}
+    type: input_only_seq_token
+    path: t5_embedding.data
+    is_3d: false
+    is_subset: true
+  palette:
+    # Note palette is a special case where we use the text tokenizer to encode
+    # the palette colors. Hence, we use the same vocabulary size.
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.SequenceEncoderEmbedding
+      vocab_size: ${vocab_size}
+      max_length: ${..max_tokens}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.SequenceDecoderEmbedding
+      vocab_size: ${vocab_size}
+      max_length: ${..max_tokens}
+    id: ${hash:palette}
+    min_tokens: 0
+    # Max tokens = Max length of palette + 1 for sentinel + 1 for EOS (handled in the tokenizer)
+    max_tokens: ${palette_tokenizer.max_length}
+    type: seq_text
+    keep: [binary]
+    path: palette.text
+    is_3d: false
+  nerf_outputs:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.Dense3DEncoderEmbedding
+      vocab_size: ${nerf_outputs_tokenizer.codebook_size}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.Dense3DDecoderEmbedding
+      vocab_size: ${nerf_outputs_tokenizer.codebook_size}
+    id: ${hash:nerf_outputs}
+    min_tokens: 0
+    max_tokens: ${eval:'(${nerf_outputs_tokenizer.input_size_max} // 8) ** 3'}
+    type: non_seq
+    path: nerf_outputs.tokens
+    requires_centers: true
+    is_3d: true
+  sdf_64:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.Dense3DEncoderEmbedding
+      vocab_size: ${sdf_64_tokenizer.codebook_size}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.Dense3DDecoderEmbedding
+      vocab_size: ${sdf_64_tokenizer.codebook_size}
+    id: ${hash:sdf_64}
+    min_tokens: 0
+    max_tokens: ${eval:'(${sdf_64_tokenizer.input_size_max} // 8) ** 3'}
+    type: non_seq
+    path: sdf_64.tokens
+    requires_centers: true
+    is_3d: true
+  canny_edges:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.Dense3DEncoderEmbedding
+      vocab_size: ${canny_edges_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${canny_edges_tokenizer.image_size} // ${canny_edges_tokenizer.patch_size})'}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.Dense3DDecoderEmbedding
+      vocab_size: ${canny_edges_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${canny_edges_tokenizer.image_size} // ${canny_edges_tokenizer.patch_size})'}
+    id: ${hash:canny_edges}
+    min_tokens: 0
+    max_tokens: ${eval:'(${canny_edges_tokenizer.image_size} // ${canny_edges_tokenizer.patch_size}) ** 2'}
+    min_views: ${min_views}
+    max_views: ${max_views}
+    type: multi_non_seq
+    path: canny_edges.tokens
+    requires_centers: true
+    noise_centers: 1.0e-3
+    is_3d: false
+  DINOv2-B14-224:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.Dense3DEncoderEmbedding
+      vocab_size: ${dinov2_224_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${dinov2_224_tokenizer.image_size} // ${dinov2_224_tokenizer.patch_size})'}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.Dense3DDecoderEmbedding
+      vocab_size: ${dinov2_224_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${dinov2_224_tokenizer.image_size} // ${dinov2_224_tokenizer.patch_size})'}
+    id: ${hash:DINOv2-B14-224}
+    min_tokens: 0
+    max_tokens: ${eval:'(${dinov2_224_tokenizer.image_size} // ${dinov2_224_tokenizer.patch_size}) ** 2'}
+    min_views: ${min_views}
+    max_views: ${max_views}
+    type: multi_non_seq
+    path: DINOv2-B14-224.tokens
+    requires_centers: true
+    noise_centers: 1.0e-3
+    is_3d: false
+  DINOv2-B14-global:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.PosedGlobalTokenEncoderEmbedding
+      vocab_size: ${dinov2_glob_tokenizer.num_tokens}
+      max_length: ${..max_tokens}
+      sincos_pos_emb: true
+      sincos_pos_emb_view: false
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.PosedGlobalTokenDecoderEmbedding
+      vocab_size: ${dinov2_glob_tokenizer.num_tokens}
+      max_length: ${..max_tokens}
+      sincos_pos_emb: true
+      sincos_pos_emb_view: false
+    id: ${hash:DINOv2-B14-glob}
+    min_tokens: 0
+    max_tokens: ${dinov2_glob_tokenizer.heads}
+    min_views: ${min_views}
+    max_views: ${max_views}
+    type: multi_non_seq
+    path: DINOv2-B14-global.tokens
+    requires_centers: true
+    is_3d: false
+  mesh_cube3d:
+    encoder_embedding: # Hacky approach to input these tokens in a non AR masked way
+      _target_: omnidimm.model.embeddings.encoder.ImageTokenEncoderEmbedding
+      vocab_size: ${mesh_cube3d_tokenizer.quantizer.num_codes}
+      image_size:
+        - ${mesh_cube3d_tokenizer.quantizer.num_encoder_latents}
+        - 1
+      patch_size: 1
+      sincos_pos_emb: false
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.ImageTokenDecoderEmbedding
+      vocab_size: ${mesh_cube3d_tokenizer.quantizer.num_codes}
+      image_size:
+        - ${mesh_cube3d_tokenizer.quantizer.num_encoder_latents}
+        - 1
+      patch_size: 1
+      sincos_pos_emb: false
+    id: ${hash:mesh_cube3d}
+    min_tokens: 0
+    max_tokens: ${mesh_cube3d_tokenizer.quantizer.num_encoder_latents}
+    type: non_seq
+    path: mesh_cube3d.tokens
+    is_3d: true
+  CLIP-B16-224:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.Dense3DEncoderEmbedding
+      vocab_size: ${clip_224_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${clip_224_tokenizer.image_size} // ${clip_224_tokenizer.patch_size})'}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.Dense3DDecoderEmbedding
+      vocab_size: ${clip_224_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${clip_224_tokenizer.image_size} // ${clip_224_tokenizer.patch_size})'}
+    id: ${hash:CLIP-B16-224}
+    min_tokens: 0
+    max_tokens: ${eval:'(${clip_224_tokenizer.image_size} // ${clip_224_tokenizer.patch_size}) ** 2'}
+    min_views: ${min_views}
+    max_views: ${max_views}
+    type: multi_non_seq
+    path: CLIP-B16-224.tokens
+    requires_centers: true
+    noise_centers: 1.0e-3
+    is_3d: false
+  normals_v2@224:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.Dense3DEncoderEmbedding
+      vocab_size: ${normals_v2@224_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${normals_v2@224_tokenizer.image_size} // ${normals_v2@224_tokenizer.patch_size})'}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.Dense3DDecoderEmbedding
+      vocab_size: ${normals_v2@224_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${normals_v2@224_tokenizer.image_size} // ${normals_v2@224_tokenizer.patch_size})'}
+    id: ${hash:normals_v2@224}
+    min_tokens: 0
+    max_tokens: ${eval:'(${normals_v2@224_tokenizer.image_size} // ${normals_v2@224_tokenizer.patch_size}) ** 2'}
+    min_views: ${min_views}
+    max_views: ${max_views}
+    type: multi_non_seq
+    path: normals_v2@224.tokens
+    requires_centers: true
+    noise_centers: 1.0e-3
+    is_3d: false
+  mask:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.Dense3DEncoderEmbedding
+      vocab_size: ${mask_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${mask_tokenizer.image_size} // ${mask_tokenizer.patch_size})'}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.Dense3DDecoderEmbedding
+      vocab_size: ${mask_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${mask_tokenizer.image_size} // ${mask_tokenizer.patch_size})'}
+    id: ${hash:mask}
+    min_tokens: 0
+    max_tokens: ${eval:'(${mask_tokenizer.image_size} // ${mask_tokenizer.patch_size}) ** 2'}
+    min_views: ${min_views}
+    max_views: ${max_views}
+    type: multi_non_seq
+    path: mask.tokens
+    requires_centers: true
+    noise_centers: 1.0e-3
+    is_3d: false
+  depth_cosmos:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.Dense3DEncoderEmbedding
+      vocab_size: ${depth_cosmos_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${depth_cosmos_tokenizer.image_size} // ${depth_cosmos_tokenizer.patch_size})'}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.Dense3DDecoderEmbedding
+      vocab_size: ${depth_cosmos_tokenizer.num_tokens}
+      sincos_pos_emb: false
+      centers_dim: 8
+      patches_per_dim: ${eval:'(${depth_cosmos_tokenizer.image_size} // ${depth_cosmos_tokenizer.patch_size})'}
+    id: ${hash:depth_cosmos}
+    min_tokens: 0
+    max_tokens: ${eval:'(${depth_cosmos_tokenizer.image_size} // ${depth_cosmos_tokenizer.patch_size}) ** 2'}
+    min_views: ${min_views}
+    max_views: ${max_views}
+    type: multi_non_seq
+    path: depth_cosmos.tokens
+    requires_centers: true
+    noise_centers: 1.0e-3
+    is_3d: false
+  ulip:
+    # From Oguzhan: `I vaguely remember the ar one was more susceptible to overfitting, the model
+    # can just memorize it if you don't have enough data. That's why we used the masked prediction version.`
+    encoder_embedding: # Hacky approach to input these tokens in a non AR masked way
+      _target_: omnidimm.model.embeddings.encoder.ImageTokenEncoderEmbedding
+      vocab_size: ${ulip_tokenizer.codebook_size}
+      image_size:
+        - ${ulip_tokenizer.num_codebooks}
+        - 1
+      patch_size: 1
+      sincos_pos_emb: false
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.ImageTokenDecoderEmbedding
+      vocab_size: ${ulip_tokenizer.codebook_size}
+      image_size:
+        - ${ulip_tokenizer.num_codebooks}
+        - 1
+      patch_size: 1
+      sincos_pos_emb: false
+    id: ${hash:ulip}
+    min_tokens: 0
+    max_tokens: ${ulip_tokenizer.num_codebooks}
+    type: non_seq
+    path: ulip.tokens
+    requires_centers: false
+    is_3d: false
+  partfield:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.GridTokenEncoderEmbedding
+      vocab_size: ${partfield_tokenizer.codebook_size}
+      image_size: ${partfield_tokenizer.input_size_max}
+      patch_size: ${partfield_tokenizer.patch_size}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.GridTokenDecoderEmbedding
+      vocab_size: ${partfield_tokenizer.codebook_size}
+      image_size: ${partfield_tokenizer.input_size_max}
+      patch_size: ${partfield_tokenizer.patch_size}
+    id: ${hash:partfield}
+    min_tokens: 0
+    max_tokens: ${eval:'((${partfield_tokenizer.input_size_max} // ${partfield_tokenizer.patch_size}) ** 2) * 3'}
+    type: non_seq
+    path: partfield.tokens
+    requires_centers: false
+    is_3d: true
+  trellis:
+    encoder_embedding:
+      _target_: omnidimm.model.embeddings.encoder.Dense3DEncoderEmbedding
+      vocab_size: ${trellis_tokenizer.quantizer.codebook_size}
+    decoder_embedding:
+      _target_: omnidimm.model.embeddings.decoder.Dense3DDecoderEmbedding
+      vocab_size: ${trellis_tokenizer.quantizer.codebook_size}
+    id: ${hash:trellis}
+    min_tokens: 0
+    max_tokens: 4096
+    type: non_seq
+    path: trellis.tokens
+    requires_centers: true
+    is_3d: true
+    is_subset: true

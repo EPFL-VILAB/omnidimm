@@ -1,0 +1,78 @@
+# @package _global_
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - override /model: palette
+  - _self_
+
+modality: palette
+
+# Runtime overrides for tokenizer loading.
+token_file_extension: .json
+tokenize_before_sharding: false
+
+train_dataset:
+  _target_: omnidimm.tokenizers.palette.data.ObjaversePaletteDataset
+
+  renders_path: ${.root}/${.renders_folder}
+  color_source: ${model.color_source}
+  max_colors: ${model.max_colors}
+  color_encoding: ${model.color_encoding}
+  palette_cache: ${cache_root}/modality_data/palettes
+
+  ####### Arguments to use point cloud data #######
+  # Number of points sampled from the original meshes to obtain a point cloud
+  n_points: 8192
+  # Number of points that the model receives. Points are randomly sampled from original point cloud
+  input_points: 8192
+  # Initialization factor of the Poisson disk sampling
+  init_factor: 5
+  cache: ${root}/point_clouds
+  provide_color: true
+
+  ####### Arguments to use image data #######
+  background: 0 # Black background for palette computation with images to mimic cosmos processing
+  image_size: 128 # Downsize so that palette computation is faster to compute
+  # The value of the params below will make no effect as they only relate to Plucker rays
+  # which are unused for palette computation
+  patch_size: 16
+  append_ndc: false
+
+test_dataset:
+  _target_: omnidimm.tokenizers.palette.data.ObjaversePaletteDataset
+
+  renders_path: ${.root}/${.renders_folder}
+  color_source: ${model.color_source}
+  max_colors: ${model.max_colors}
+  color_encoding: ${model.color_encoding}
+  palette_cache: ${cache_root}/modality_data/palettes
+
+  ####### Arguments to use point cloud data #######
+  # Number of points sampled from the original meshes to obtain a point cloud
+  n_points: 8192
+  # Number of points that the model receives. Points are randomly sampled from original point cloud
+  input_points: 8192
+  # Initialization factor of the Poisson disk sampling
+  init_factor: 5
+  cache: ${root}/point_clouds
+  provide_color: true
+
+  ####### Arguments to use image data #######
+  image_size: 128 # Downsize so that palette computation is faster to compute
+  background: 0 # Black background for palette computation with images to mimic cosmos processing
+  # The value of the params below will make no effect as they only relate to Plucker rays
+  # which are unused for palette computation
+  patch_size: 16
+  append_ndc: false

@@ -1,0 +1,34 @@
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+_target_: omnidimm.tokenizers.mesh_cube3d.tokenizer.MeshCube3DTokenizer
+quantizer_checkpoint: "${root}/tokenizer_checkpoints/mesh_cube3d/checkpoint/shape_tokenizer.safetensors"
+
+quantizer:
+  _target_: omnidimm.tokenizers.mesh_cube3d.cube3d.model.autoencoder.one_d_autoencoder.OneDAutoEncoder
+  encoder_with_cls_token: true
+  num_encoder_latents: 512
+  num_decoder_latents: 0
+  embed_dim: 32
+  width: 768
+  num_heads: 12
+  out_dim: 1
+  eps: 1.e-6
+  num_freqs: 128
+  point_feats: 3
+  embed_point_feats: false
+  num_encoder_layers: 13
+  encoder_cross_attention_levels: [0, 2, 4, 8]
+  num_decoder_layers: 24
+  num_codes: 16384

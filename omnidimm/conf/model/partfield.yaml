@@ -1,0 +1,46 @@
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+_target_: omnidimm.tokenizers.nn.divae.DiVAE
+
+# Architecture
+encoder_type: vit_b_enc
+decoder_type: unet_patched
+n_channels: 448
+image_size: 224
+input_size_min: 128
+input_size_max: 128
+resolution_step: 16
+patch_size: 8 # encoder ViT patch size
+patch_size_dec: 2 # Patched UNet decoder patch size
+post_mlp: True # tanh MLP before quantizer, see ViT-VQGAN paper
+
+# Quantizer
+codebook_size: 8192
+latent_dim: 32
+norm_codes: True
+commitment_weight: 1.0
+quantizer_type: lucid
+coef_ema_dead_code: 32.0
+code_replacement_policy: batch_random
+quantizer_ema_decay: 0.99
+kmeans_init: False
+
+# Diffusion
+num_train_timesteps: 1000 # number of diffusion steps during training
+prediction_type: sample # diffusion target
+beta_schedule: linear # noise schedule
+cls_free_guidance_dropout: 0.0 # How often to drop out the conditioning
+masked_cfg: False # Randomly mask out the tokens when using conditioning dropout
+clip_sample: True # Only for logged images

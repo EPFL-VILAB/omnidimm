@@ -1,0 +1,101 @@
+# @package _global_
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - ../utils@optimizer: 4m_optimizer
+  - override /model: canny_edges
+  - _self_
+
+modality: canny_edges
+
+train_dataset:
+  _target_: omnidimm.tokenizers.canny_edges.data.ObjaverseCannyEdgesDataset
+
+  renders_path: ${.root}/${.renders_folder}
+  image_size: ${model.image_size}
+  patch_size: ${model.patch_size}
+  append_ndc: ${model.append_ndc}
+
+  apply_augmentation: false
+
+test_dataset:
+  _target_: omnidimm.tokenizers.canny_edges.data.ObjaverseCannyEdgesDataset
+
+  renders_path: ${.root}/${.renders_folder}
+  image_size: ${model.image_size}
+  patch_size: ${model.patch_size}
+  append_ndc: ${model.append_ndc}
+
+  apply_augmentation: false
+
+# Patch to use 4m optimizer
+accum_iter: 1
+
+optimizer.base_lr: 0.00005
+optimizer.algorithm.betas: [0.9, 0.99]
+
+# Image resolution
+input_size_min: 224
+input_size_max: 448
+resolution_step: 32
+resolution_cond: false # If true, enable to condition diffusion decoder on original image resolution
+eval_res_cond: 512 # Original" resolution to condition diffusion decoder on during evaluation
+
+save_epochs: 1
+save_steps: 1000
+
+# Train
+dtype: fp16 # fp32, fp16 or bf16
+clip_grad: 1.0
+epochs: 5
+warmup_epochs: -1
+warmup_steps: 500
+min_lr: 0.
+weight_decay_end: null
+batch_size: 32 # per GPU
+train_dataloader:
+  batch_size: ${batch_size}
+test_dataloader:
+  batch_size: ${batch_size}
+
+# EMA model
+model_ema: true
+model_ema_decay: 0.9999
+model_ema_update_freq: 1
+model_ema_force_cpu: false
+
+# Evaluation
+step_eval: false # Evaluate on a step basis
+eval_freq: 2 # Frequency of evaluation (in iterations or epochs)
+eval_metrics_freq: 2
+eval_image_log_freq: 2
+input_size_eval: 256
+num_eval_timesteps: 50
+no_inception: false # Disable Inception metric during eval
+eval_noise_schedule:
+  _target_: omnidimm.tokenizers.nn.schedulers.DDIMScheduler
+
+  num_train_timesteps: 1000 # number of diffusion steps during training
+  beta_schedule: linear # noise schedule
+  prediction_type: ${prediction_type}
+  thresholding: true
+  clip_sample: true
+  zero_terminal_snr: true
+
+# Diffusion
+prediction_type: sample # diffusion target
+
+loss:
+  _target_: omnidimm.training.losses.SmoothL1Loss

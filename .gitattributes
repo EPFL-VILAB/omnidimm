@@ -1,0 +1,12 @@
+# Git LFS, by PATH. This has to exist BEFORE the first `git add` of these files: `.gitattributes`
+# decides at add time, so a file committed without a matching rule goes in as a raw blob and stays
+# one — re-adding the rule later does not retroactively convert the object already in history.
+#
+# Only the shard index qualifies. It is 24 MB of two files and it is required rather than an
+# optimisation: the dataloader resolves a UID to its shard through it.
+omnidimm/data/indices/cap3d_filtered/*.json filter=lfs diff=lfs merge=lfs -text
+omnidimm/data/indices/cap3d_filtered/*.json.gz filter=lfs diff=lfs merge=lfs -text
+
+# Notebooks carry executed outputs (figures, meshes), so they grow. Kept as ordinary blobs on
+# purpose: `git diff` on a notebook is already hard to read, and LFS makes it impossible.
+# Revisit if a single notebook passes ~50 MB.

@@ -1,0 +1,101 @@
+# @package _global_
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - ../pathing
+  - ../model@model.quantizer: ulip
+  - _self_
+
+modality: ulip
+
+# Runtime tokenizer config for the shard builder.
+
+model:
+  _target_: omnidimm.tokenizers.ulip.tokenizer.ULIPTokenizer
+  ulip_model_name: ULIP2_PointBERT_Colored
+  ulip_model_checkpoint: ${root}/ulip_checkpoints/ULIP-2-PointBERT-10k-xyzrgb-pc-vit_g-objaverse_shapenet-pretrained.pt
+  load_ulip_model: true
+
+  quantizer_checkpoint: ${root}/tokenizer_checkpoints/ulip/checkpoint/model.safetensors
+  quantizer:
+    num_codebooks: 256
+
+train_dataset:
+  _target_: omnidimm.tokenizers.ulip.data.ObjaverseULIPDataset
+
+  point_cloud_dataset:
+    _target_: omnidimm.tokenizers.point_cloud.data.ObjaversePointCloudDataset
+
+    dataset_name: ${train_dataset.dataset_name}
+    root: ${train_dataset.root}
+    v1_dataset_path: ${train_dataset.v1_dataset_path}
+    xl_dataset_path: ${train_dataset.xl_dataset_path}
+    subset_path: ${train_dataset.subset_path}
+    partition: ${train_dataset.partition}
+    subsets: ${train_dataset.subsets}
+    file_extension: ${train_dataset.file_extension}
+
+    # Number of points sampled from the original meshes to obtain a point cloud
+    n_points: 8192
+    # Number of points that the model receives. Points are randomly sampled from original point cloud
+    input_points: ${..n_points}
+    # Initialization factor of the Poisson disk sampling
+    init_factor: 5
+    cache: ${root}/point_clouds
+    provide_color: ${..use_color}
+
+  ulip_model_name: ULIP2_PointBERT_Colored
+  ulip_model_checkpoint: ${root}/ulip_checkpoints/ULIP-2-PointBERT-10k-xyzrgb-pc-vit_g-objaverse_shapenet-pretrained.pt
+
+  n_points: 8192
+  use_color: True
+
+  return_ulip_features: False
+
+  cache: ${cache_root}/modality_data/ulip
+
+test_dataset:
+  _target_: omnidimm.tokenizers.ulip.data.ObjaverseULIPDataset
+
+  point_cloud_dataset:
+    _target_: omnidimm.tokenizers.point_cloud.data.ObjaversePointCloudDataset
+
+    dataset_name: ${test_dataset.dataset_name}
+    root: ${test_dataset.root}
+    v1_dataset_path: ${test_dataset.v1_dataset_path}
+    xl_dataset_path: ${test_dataset.xl_dataset_path}
+    subset_path: ${test_dataset.subset_path}
+    partition: ${test_dataset.partition}
+    subsets: ${test_dataset.subsets}
+    file_extension: ${test_dataset.file_extension}
+
+    # Number of points sampled from the original meshes to obtain a point cloud
+    n_points: 8192
+    # Number of points that the model receives. Points are randomly sampled from original point cloud
+    input_points: ${..n_points}
+    # Initialization factor of the Poisson disk sampling
+    init_factor: 5
+    cache: ${root}/point_clouds
+    provide_color: ${..use_color}
+
+  ulip_model_name: ULIP2_PointBERT_Colored
+  ulip_model_checkpoint: ${root}/ulip_checkpoints/ULIP-2-PointBERT-10k-xyzrgb-pc-vit_g-objaverse_shapenet-pretrained.pt
+
+  n_points: 8192
+  use_color: True
+
+  return_ulip_features: False
+
+  cache: ${cache_root}/modality_data/ulip

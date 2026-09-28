@@ -1,0 +1,4 @@
+NAME: Objaverse_Lvis_Colored
+DATA_PATH: data/objaverse-lvis
+N_POINTS: 10000
+PC_PATH: data/objaverse-lvis/objaverse_pc_parallel

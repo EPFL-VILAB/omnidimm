@@ -1,0 +1,25 @@
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+max_colors: 7
+# Max length is max_colors * 3 (R, G, B values for each palette color) + 1 for EOS, +1 for sentinel
+max_length: ${eval:'(${.max_colors}) * 3 + 2'}
+# From which modality to extract colors. Options: point_cloud, image
+color_source: image
+# Color encoding method. Options: 4m, alternative
+# 4m is the original way 4M-21 encoded color palette using special text tokens
+# alternative is a new way to encode color palette using different tokens for each color
+# 4m: v1=(# colors) v0=(value R 1) v0=(value G 1) v0=(value B 1) v0=(value R 2) v0=(value G 2) v0=(value B 2) ...
+# alternative: v0=(# colors) v1=(value R 1) v2=(value G 1) v3=(value B 1) v1=(value R 2) v2=(value G 2) v3=(value B 2) ...
+color_encoding: alternative

@@ -1,0 +1,246 @@
+---
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - config
+  - dataset@train_dataloader: multimodal
+  - dataset@test_dataloader: multimodal
+  # - test_list_config_single
+  - utils@optimizer: 4m_optimizer
+  - utils@scheduler: 4m_scheduler
+  - utils@scaler: 4m_scaler
+  - modalities
+  # Use the no-alpha-mix variant of `modalities` for the eval_modalities slot. The standard
+  # `modalities` would re-apply its nested alpha_mix default at root via `# @package _global_`,
+  # silently clobbering any CLI override of the global alpha_mix.
+  - .@eval_modalities: modalities_no_alpha_mix
+  # To set usage from cli: alpha_mix@eval_modalities=your_mix_name
+  - alpha_mix@eval_modalities: all2all_varied
+
+  - model: 4m_base
+  - _self_
+
+trainer:
+  _target_: omnidimm.model.train.ddp.Trainer
+  _recursive_: false
+
+
+train_dataloader:
+  multimodal_dataset_root: ${root}/multimodal_wds
+  split: test
+  single_pass: false
+  num_workers: 4
+  n_repeats: 5
+  deterministic: false
+  shuffle_shards: false
+  shuffle: false
+  masking:
+    sampling_weights: ${sampling_weights}
+    subset_modalities_missing: []
+
+test_dataloader:
+  multimodal_dataset_root: ${root}/multimodal_wds
+  split: test
+  single_pass: false
+  num_workers: 4
+  n_repeats: 5
+  deterministic: false
+  shuffle_shards: false
+  shuffle: false
+  masking:
+    sampling_weights: ${sampling_weights}
+    subset_modalities_missing: []
+
+experiment: 4m_3d
+
+#### Training
+dtype: bfloat16
+
+epochs: 0
+# Number of total input tokens (in billions), only applicable if epochs is negative
+total_tokens: 500
+epoch_size: 1_000_000 # Number of samples per epoch
+test_epoch_size: ${epoch_size} # Number of samples per test epoch
+batch_size: 48 # Batch size per GPU. Effective batch size is batch_size * accum_iter * # gpus
+
+# Accumulate gradient iterations (for increasing the effective batch size under memory constraints)
+accum_iter: 1
+
+# Number of epochs where only input/output embeddings are trained
+frozen_model_epochs: 0
+
+# Embeddings of domains that are frozen during training
+frozen_embedding_domain: null
+
+load_pretrained: true # Whether to load model from a specified checkpoint
+
+# If we want to start a fresh training (from the start of the schedule) from an existing checkpoint of a different run and get the best fit match
+# e.g. some modules are missing in the checkpoint like new embeddings, this flag should be set to true
+start_from_existing: false
+
+# If we're loading from 2d 4m weights (i.e. when checkpoint is safetensors),
+# we may want to load some of the embeddings into the 2D/3D model e.g. captions
+fourm_2d_embeddings_to_load: null
+
+# Gradient norm
+clip_grad: null # Clip gradient norm
+skip_grad: null # Skip update if gradient norm larger than threshold
+compute_grad_norm: true
+
+distributed:
+  # Default to true when debugging and false otherwise
+  find_unused_parameters: ${debug}
+
+# If we want to scale with muP, we can just set params here and scaling from the base values will be computed automatically
+mup_settings:
+  use_mup: ${..use_mup}
+  width_multiplier: ${mup_width_multiplier}
+  mup_std: ${..init_std}
+  input_alpha: ${..mup_input_alpha}
+  output_alpha: ${..mup_output_alpha}
+  attn_rescale: true
+  hidden_lr_scaling: true
+  do_coord_check: false
+
+# Some parameters should be scaled with the dataset size (namely weight decay)
+dataset_multiplier: 1.0 # = num tokens / sweep num tokens
+# And with the model width for muP
+
+model:
+  init_std: ${..init_std}
+  mup_settings: ${..mup_settings}
+  dataset_multiplier: ${..dataset_multiplier}
+  encoder_block:
+    depth_scale_layernorm: ${depth_scale_layernorm}
+    depth_scale_attn_mlp: ${depth_scale_attn_mlp}
+  decoder_block:
+    depth_scale_layernorm: ${depth_scale_layernorm}
+    depth_scale_attn_mlp: ${depth_scale_attn_mlp}
+
+scheduler:
+  scheduler: ${lr_schedule_method}
+  min_base_lr: ${lr_min}
+  power_lines_wd_scaling: ${power_lines_wd_scaling_bool}
+  wd_cooldown_type: ${power_lines_wd_cooldown_type}
+  max_wd: ${power_lines_max_wd}
+  weight_decay_end: ${wd_min}
+  c_tau: ${power_lines_c_tau}
+  m_tau: ${power_lines_m_tau}
+  init_data_seen: ${power_lines_init_data_seen}
+  warmup:
+    # 1 step is (num_input_tokens + num_target_tokens) * batch_size * world_size tokens
+    # But lr updates only happen every accum_iter steps (this doesn't affect anything here though)
+    steps: ${eval:'${lr_warmup_tokens} // ((${num_input_tokens} + ${num_target_tokens}) * ${batch_size} * ${oc.env:WORLD_SIZE})'}
+  cooldown:
+    steps: ${eval:'${lr_cooldown_tokens} // ((${num_input_tokens} + ${num_target_tokens}) * ${batch_size} * ${oc.env:WORLD_SIZE})'}
+
+optimizer:
+  base_lr: ${optimizer_lr}
+  weight_decay: ${optimizer_weight_decay}
+  algorithm:
+    betas:
+      - ${optimizer_beta_1}
+      - ${optimizer_beta_2}
+    eps: ${optimizer_eps}
+
+#### Evaluation
+eval_only: false
+save_model: true
+eval_epochs: 10
+save_epochs: 10
+
+#### Logging
+use_wandb: true
+profile_model: true
+
+in_domains: [
+    ulip,
+    partfield,
+    mesh_cube3d,
+    canny_edges,
+    depth_cosmos,
+    normals_v2@224,
+    mask,
+    DINOv2-B14-global,
+    CLIP-B16-224,
+    DINOv2-B14-224,
+  ]
+out_domains: [
+    ulip,
+    partfield,
+    mesh_cube3d,
+    canny_edges,
+    depth_cosmos,
+    normals_v2@224,
+    mask,
+    DINOv2-B14-global,
+    CLIP-B16-224,
+    DINOv2-B14-224,
+  ]
+all_domains: ${sorted_join:${in_domains},${out_domains}}
+
+#### Hparams to tune
+use_mup: false
+mup_width_multiplier: 1
+num_input_tokens: 196
+num_target_tokens: 196
+init_std: 0.02
+mup_input_alpha: 1.0
+mup_output_alpha: 1.0
+optimizer_weight_decay: ${eval:'0.05 * ${dataset_multiplier} / (${batch_size} * ${oc.env:WORLD_SIZE} * ${accum_iter})'}
+wd_min: null
+optimizer_lr: ${eval:'0.0001 * ${batch_size} * ${oc.env:WORLD_SIZE} * ${accum_iter} / 256'}
+lr_min: ${eval:'0.00001 * ${batch_size} * ${oc.env:WORLD_SIZE} * ${accum_iter} / 256'} # was 0, but 10% seems to perform better in other models for cosine?
+optimizer_beta_1: 0.9
+optimizer_beta_2: 0.95
+optimizer_eps: 1.0e-8
+lr_schedule_method: cosine
+lr_warmup_tokens: 1_000_000_000 # 1B tokens
+lr_cooldown_tokens: 50_000_000_000 # 50B tokens
+depth_scale_layernorm: false
+depth_scale_attn_mlp: false
+min_views: 1
+max_views: 5
+power_lines_wd_scaling_bool: false
+power_lines_wd_cooldown_type: inv_sqrt # linear, inv_sqrt or none
+power_lines_max_wd: 0.4
+power_lines_c_tau: 1.084
+power_lines_m_tau: -0.52
+power_lines_init_data_seen: 0
+
+#### Misc
+train_dataset: # Used for run_dir
+  name: ${train_dataloader.name}
+
+#### Hydra configuration
+hydra:
+  job:
+    config:
+      override_dirname:
+        exclude_keys:
+          - seed
+          - run_dir
+          - pretrained_model_path
+          - device
+          - distributed.*
+          - save_dir
+          - experiment
+          - use_wandb
+          - eval_only
+          - eval_epochs
+          - save_epochs
+          - train_dataset
+          - test_dataset.*
+          - debug

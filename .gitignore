@@ -1,0 +1,23 @@
+__pycache__/
+*.DS_Store
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.ipynb_checkpoints/
+
+# Local working documentation; intentionally not published with the release.
+USING.md
+
+# Validation and notebook outputs are written here.
+out/
+review/
+.omnidimm_cache/
+
+# Vendored upstream README media and example notebooks. Dropped from the release: 6.2 MB of
+# FlexiCubes teaser images and TRELLIS/ULIP demo notebooks that no code path reads. The wheel never
+# carried them (package-data globs are per-extension), but the repo did.
+omnidimm/tokenizers/**/images/
+omnidimm/tokenizers/**/examples/
+omnidimm/tokenizers/**/*.ipynb

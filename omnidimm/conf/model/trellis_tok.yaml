@@ -1,0 +1,64 @@
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+_target_: omnidimm.tokenizers.trellis.tokenizer.TrellisTokenizer
+quantizer_checkpoint: "${root}/tokenizer_checkpoints/trellis/trellis_tok_model_4k_cdbk16384.safetensors"
+trellis_gs_decoder_checkpoint: "${root}/tokenizer_checkpoints/trellis/slat_dec_gs_swin8_B_64l8gs32_fp16.safetensors"
+
+# Optional token-conditioned diffusion decoder. Weights live alongside the other
+# tokenizer checkpoints (mirrored from EPFL-VILAB/OmniDiMM-tokenizers via
+# `python -m slmm.data.download_tokenizer_checkpoints --modalities trellis_diffusion`).
+# Loading is opt-in: set load_diffusion_decoder=true (the generation pipeline sets
+# it from cfg.use_diffusion_decoder / ChainGenerator.use_diffusion_decoder) so the
+# ~5 GB of weights are only loaded when the diffusion decode path is actually used.
+load_diffusion_decoder: false
+diffusion_decoder_ss_dir: "${root}/tokenizer_checkpoints/trellis/diffusion/ss_flow_tok_v2_1906"
+diffusion_decoder_slat_dir: "${root}/tokenizer_checkpoints/trellis/diffusion/slat_flow_tok_v2_1906"
+diffusion_decoder_ss_dec_path: "${root}/tokenizer_checkpoints/trellis/diffusion/ss_dec_conv3d_16l8_fp16"
+diffusion_decoder_checkpoint: "ema0.9999_step0320000.pt"
+
+quantizer:
+  _target_: omnidimm.tokenizers.nn.vqvae.VQVAE
+  # Architecture
+
+  enc_type: conv
+  dec_type: conv_multihead
+  n_channels: 8
+  image_size: 64
+  image_size_enc: 64
+  image_size_dec: 64
+  conv_ch: 32
+  conv_ch_mult: [1, 4, 16, 32]
+  conv_num_dont_updownsample: 2
+  conv_z_channels: 256
+  conv_double_z: false
+  init_downsample_kernel: 1
+  conv_num_res_blocks: 1
+  post_mlp: True # tanh MLP before quantizer; relevant only to ViT?
+
+  # Quantizer
+  codebook_size: 16384
+  latent_dim: 256
+  norm_codes: True
+  quant_type: lucid
+  coef_ema_dead_code: 32.0
+  code_replacement_policy: batch_random
+  commitment_weight: 1.0
+  ema_decay: 0.99
+  kmeans_init: False
+  sync_codebook: False
+
+  dim:
+    _target_: omnidimm.tokenizers.nn.dimensionality_dependance.Dim
+    _args_: [3]

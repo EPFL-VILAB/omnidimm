@@ -1,0 +1,188 @@
+# @package _global_
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - ../pathing
+  - _self_
+
+modality: nerf_outputs
+
+model:
+  _target_: omnidimm.tokenizers.nerf_outputs_grid.tokenizer.NerfOutputTokenizer
+  quantizer_checkpoint: ${root}/tokenizer_checkpoints/nerf_outputs/checkpoint/model.safetensors
+  quantizer:
+    _target_: omnidimm.tokenizers.nn.vqvae.VQVAE
+    # Architecture
+    enc_type: conv
+    dec_type: conv
+    n_channels: 4
+    input_size_min: 64
+    input_size_max: 64
+    patch_size: 4
+    post_mlp: True # tanh MLP before quantizer
+
+    # Quantizer
+    codebook_size: 8192
+    latent_dim: 32
+    norm_codes: True
+    quant_type: lucid
+    coef_ema_dead_code: 32.0
+    code_replacement_policy: batch_random
+    commitment_weight: 1.0
+    ema_decay: 0.99
+    kmeans_init: False
+    sync_codebook: False
+
+    dim:
+      _target_: omnidimm.tokenizers.nn.dimensionality_dependance.Dim
+      _args_: [3]
+
+train_dataset:
+  _target_: omnidimm.tokenizers.nerf_outputs_grid.data.NerfOutputsDataset
+
+  renderer:
+    _target_: omnidimm.tokenizers.lrm.models.rendering.synthesizer.TriplaneSynthesizer
+    triplane_dim: 80
+    samples_per_ray: 128
+
+  patchify:
+    patch_size: [64, 64, 64]
+
+  data_type: both
+  gen_points_per_meter: 128
+  points_per_meter: 32
+
+  lrm_ckpt: ${root}/tokenizer_checkpoints/lrm_model/checkpoint/model.safetensors
+  load_lrm: true
+
+  cache: ${cache_root}/modality_data/nerf_outputs
+
+  lrm:
+    camera_embed_dim: 1024
+    rendering_samples_per_ray: 128
+    transformer_dim: 1024
+    transformer_layers: 16
+    transformer_heads: 16
+    triplane_low_res: 32
+    triplane_high_res: 64
+    triplane_dim: 80
+    encoder_type: dinov2
+    encoder_model_name: dinov2_vitb14_reg
+    encoder_feat_dim: 768
+    encoder_freeze: false
+
+  mv_dataset:
+    _target_: omnidimm.tokenizers.lrm.datasets.MVObjaverseDataset
+
+    dataset_name: ${train_dataset.dataset_name}
+    root: ${train_dataset.root}
+    v1_dataset_path: ${train_dataset.v1_dataset_path}
+    xl_dataset_path: ${train_dataset.xl_dataset_path}
+    subset_path: ${train_dataset.subset_path}
+    partition: ${train_dataset.partition}
+    subsets: ${train_dataset.subsets}
+    file_extension: ${train_dataset.file_extension}
+
+    renders_path: ${train_dataset.root}/${train_dataset.v1_dataset_path}/${renders_folder}
+    working_dir: /tmp
+    num_source_views: 12
+    num_target_views: 4
+    source_image_res: 448
+    render_image_res_low: 64
+    render_image_res_high: 64
+    render_region_size: 64
+    normalize_camera: false
+    normed_dist_to_center: auto
+
+test_dataset:
+  _target_: omnidimm.tokenizers.nerf_outputs_grid.data.NerfOutputsDataset
+
+  renderer:
+    _target_: omnidimm.tokenizers.lrm.models.rendering.synthesizer.TriplaneSynthesizer
+    triplane_dim: 80
+    samples_per_ray: 128
+
+  patchify:
+    patch_size: [64, 64, 64]
+
+  data_type: both
+  gen_points_per_meter: 128
+  points_per_meter: 32
+
+  lrm_ckpt: ${root}/tokenizer_checkpoints/lrm_model/checkpoint/model.safetensors
+  load_lrm: true
+
+  cache: ${cache_root}/modality_data/nerf_outputs
+
+  lrm:
+    camera_embed_dim: 1024
+    rendering_samples_per_ray: 128
+    transformer_dim: 1024
+    transformer_layers: 16
+    transformer_heads: 16
+    triplane_low_res: 32
+    triplane_high_res: 64
+    triplane_dim: 80
+    encoder_type: dinov2
+    encoder_model_name: dinov2_vitb14_reg
+    encoder_feat_dim: 768
+    encoder_freeze: false
+
+  mv_dataset:
+    _target_: omnidimm.tokenizers.lrm.datasets.MVObjaverseDataset
+
+    dataset_name: ${test_dataset.dataset_name}
+    root: ${test_dataset.root}
+    v1_dataset_path: ${test_dataset.v1_dataset_path}
+    xl_dataset_path: ${test_dataset.xl_dataset_path}
+    subset_path: ${test_dataset.subset_path}
+    partition: ${test_dataset.partition}
+    subsets: ${test_dataset.subsets}
+    file_extension: ${test_dataset.file_extension}
+
+    renders_path: ${test_dataset.root}/${test_dataset.v1_dataset_path}/${renders_folder}
+    working_dir: /tmp
+    num_source_views: 12
+    num_target_views: 4
+    source_image_res: 448
+    render_image_res_low: 64
+    render_image_res_high: 64
+    render_region_size: 64
+    normalize_camera: false
+    normed_dist_to_center: auto
+
+train:
+  mixed_precision: null # REPLACE THIS BASED ON GPU TYPE
+  find_unused_parameters: false
+  loss:
+    recon_loss_weight: 1.0
+    commit_loss_weight: 0.1
+    recon_loss_func:
+      _target_: omnidimm.tokenizers.nn.losses.LossFunctions
+      loss_type:
+        _target_: omnidimm.tokenizers.nn.losses.LossType
+        _args_: ["l2"]
+  optim:
+    lr: 1e-5
+    weight_decay: 0.05
+    beta1: 0.9
+    beta2: 0.95
+    clip_grad_norm: 1.0
+  scheduler:
+    type: cosine
+    warmup_real_iters: 30
+  accum_steps: 8 # REPLACE THIS
+  epochs: 200 # REPLACE THIS
+  debug_global_steps: null

@@ -1,0 +1,98 @@
+# @package _global_
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+defaults:
+  - ../utils@optimizer: 4m_optimizer
+  - ../utils@scaler: 4m_scaler
+  - override /model: mask
+  - _self_
+
+modality: mask
+
+# Patch to use 4m optimizer
+accum_iter: 1
+
+# Image resolution
+# During eval, resolution will be in the range (min, max, step)
+input_size_min: ${model.image_size}
+input_size_max: ${model.image_size}
+resolution_step: 1
+
+# Train
+dtype: fp16 # fp32, fp16 or bf16
+dtype_percept: fp16
+epochs: 4
+optimizer:
+  base_lr: 0.00001
+  algorithm:
+    betas: [0.9, 0.99]
+min_lr: 0.
+warmup_epochs: -1
+warmup_steps: 100
+clip_grad: 1.0
+model_ema: false
+weight_decay_end: null
+save_epochs: 1
+save_steps: 100
+batch_size: 420 # per GPU
+train_dataloader:
+  batch_size: ${batch_size}
+  num_workers: 10
+test_dataloader:
+  batch_size: ${batch_size}
+  num_workers: 10
+
+# Quantizer
+codebook_weight: 0.25
+
+# Evaluation
+step_eval: false # Evaluate on a step basis. If false, on an epoch basis
+eval_freq: 1 # Frequency of evaluation (in iterations or epochs)
+eval_metrics_freq: 1
+eval_image_log_freq: 1
+input_size_eval: ${model.image_size}
+num_eval_timesteps: 50
+no_inception: false # Disable Inception metric during eval
+
+# Logging
+log_codebook_usage: true
+num_logged_images: 10
+
+# Losses
+percept_loss_weight: 0.0
+loss:
+  _target_: omnidimm.training.losses.BinaryCrossEntropyLoss
+
+# Datasets
+train_dataset:
+  _target_: omnidimm.tokenizers.mask.data.ObjaverseMaskDataset
+
+  renders_path: ${.root}/${.renders_folder}
+  image_size: ${model.image_size}
+  patch_size: ${model.patch_size}
+  append_ndc: ${model.append_ndc}
+
+  apply_augmentation: true
+  square_bbox_padding: 0.0
+  min_crop_scale: 0.8
+  hflip: 0.5
+
+test_dataset:
+  _target_: omnidimm.tokenizers.mask.data.ObjaverseMaskDataset
+
+  renders_path: ${.root}/${.renders_folder}
+  image_size: ${model.image_size}
+  patch_size: ${model.patch_size}
+  append_ndc: ${model.append_ndc}

@@ -1,0 +1,82 @@
+---
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Train the 1B RGB super-resolution specialist.
+defaults:
+  - 4m_config_omnidimm_raw448masked_1B
+  - override alpha_mix: any2image_cosmos_448
+  - override hydra/job_logging: disabled
+  - _self_
+
+alpha_mix: any2image_cosmos_448
+experiment: 4m_3d_object
+wandb_run_name: sr_ft_1B_h100_256_ddp
+
+# Start from random weights unless --checkpoint is supplied.
+load_pretrained: false
+start_from_existing: false
+pretrained_model_path: null
+
+torch_compile: false
+prefetch_factor: 2
+train_dataloader:
+  prefetch_factor: 2
+  masking:
+    mv_ordering_type: shared_random
+    subset_modalities_missing: [trellis, t5_embedding, metadata_text]
+test_dataloader:
+  prefetch_factor: 2
+  masking:
+    mv_ordering_type: shared_random
+    subset_modalities_missing: [trellis, t5_embedding, metadata_text]
+
+batch_size: 4
+accum_iter: 8
+epoch_size: 9_765_625
+test_epoch_size: 390_625
+total_tokens: 854
+epochs: 0
+num_input_tokens: 512
+num_target_tokens: 512
+distributed:
+  find_unused_parameters: true
+
+lr_warmup_tokens: 4_000_000_000
+lr_cooldown_tokens: 250_000_000_000
+save_epochs: 10
+eval_epochs: 5
+
+use_mup: true
+mup_width_multiplier: 8
+init_std: 0.0135
+mup_input_alpha: 1.485
+mup_output_alpha: 1.776
+optimizer_weight_decay: 0.000000762939
+wd_min: null
+optimizer_lr: 0.0020
+lr_min: 0.0
+optimizer_beta_1: 0.88
+optimizer_beta_2: 0.948
+optimizer_eps: 4.2e-8
+lr_schedule_method: wsd_1minussqrtd
+depth_scale_layernorm: true
+depth_scale_attn_mlp: true
+min_views: 1
+max_views: 20
+power_lines_wd_scaling_bool: false
+power_lines_wd_cooldown_type: inv_sqrt
+power_lines_max_wd: 0.37
+power_lines_c_tau: 1.126
+power_lines_m_tau: -0.509

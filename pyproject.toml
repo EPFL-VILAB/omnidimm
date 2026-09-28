@@ -1,0 +1,272 @@
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+[build-system]
+requires = ["setuptools >= 61.0"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "omnidimm"
+version = "0.1.0"
+description = "OmniDiMM — a discrete-token any-to-any transformer over 23 3D and 2D modalities"
+readme = "README.md"
+requires-python = ">=3.10.0"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python",
+]
+dependencies = [
+    # These are the runtime versions used by scripts/install_pip.sh. That script still owns the
+    # CUDA wheel index and the order in which compiled extensions are installed.
+    "tqdm >= 4.65",
+    "open3d >= 0.18.0",
+    "pydantic >= 2.7.1",
+    "numpy == 1.*",
+    "tokenizers",
+    "braceexpand",
+    "einops",
+    # The release uses the 4.x trimesh API.
+    "trimesh >= 4, < 5",
+    "rtree >= 1",
+    "scipy >= 1.10.1",
+    "torch == 2.4.1",
+    "torchvision == 0.19.1",
+    "torchaudio == 2.4.1",
+    "hydra-core >= 1.2",
+    "wandb",
+    "objaverse",
+    "webdataset",
+    "accelerate",
+    "torchmetrics[image]",
+    "orjson",
+    "optuna",
+    "ninja",
+    "packaging",
+    "triton",
+]
+
+[project.scripts]
+omnidimm-generate-data = "data_generation:main"
+omnidimm-tokenize = "tokenization:main"
+omnidimm-build-webdataset = "build_webdataset:main"
+omnidimm-build-raw-shards = "build_webdataset:main"
+omnidimm-train = "train:main"
+omnidimm-generate = "generation:main"
+
+
+# Keep the optional dependencies grouped by the part of the release that uses them. The supported
+# installer handles CUDA-specific indexes, build order, and git-only packages separately.
+[project.optional-dependencies]
+dev = ["black >= 24.4.2", "isort >= 5.13.2", "flake8 >= 7.0", "Flake8-pyproject >= 1.2"]
+fast = [
+    "xformers == 0.0.28.post1",
+    "flash-attn == 2.6.3",
+]
+rendering = [
+    "pyrender",
+    "pyvirtualdisplay",
+    "pyglet<2",
+]
+blender-module = ["bpy >= 5.0.1"]
+# Kaolin 0.18 requires jupyter_client below version 8.
+notebook = ["ipykernel", "ipywidgets", "ipdb", "ipython", "jupyter", "jupyter_client < 8"]
+
+# Per-modality dependencies. pytorch3d and Cosmos-Tokenizer are installed from git by the supported
+# installer after Torch is in place, so they are intentionally not listed here.
+text-tokenizers = ["transformers == 4.49.0", "sentencepiece", "blobfile", "tiktoken"]
+image-cosmos-tokenizers = ["opencv-python", "ftfy", "diffusers == 0.35.*"]
+image-feature_tokenizers = ["ftfy"]
+sdf-tokenizers = ["scikit-image", "PyMCubes"]
+pointcloud-tokenizers = [
+    "ninja",
+    "timm >= 0.6.7",
+    "pyg_lib",
+    "torch-scatter",
+    "torch-sparse",
+    "torch-cluster",
+    "torch-spline-conv",
+]
+lrm-tokenizers = [
+    "lpips",
+    "omegaconf",
+    "transformers == 4.49.0",
+    "safetensors",
+    "accelerate",
+    "imageio[ffmpeg]",
+    "einops >= 0.7.0",
+    "PyMCubes",
+    "trimesh >= 4, < 5",
+    "megfile",
+    "opencv-python",
+    "optimum",
+    "httpx[socks]",
+    "tensorboard",
+    "torchio",
+    "monai",
+]
+nerf-tokenizers = [
+    "safetensors",
+    "monai",
+    "PyMCubes",
+]
+ulip-tokenizers = [
+    "easydict",
+    "timm",
+    "ftfy",
+    "regex",
+    "pyyaml_env_tag",
+    "h5py",
+    "termcolor",
+    "lmdb",
+    "open-clip-torch",
+]
+partfield-tokenizers = [
+    "psutil",
+    "lightning==2.2",
+    "h5py",
+    "yacs",
+    "scikit-image",
+    "loguru",
+    "boto3",
+    "mesh2sdf",
+    "plyfile",
+    "libigl",
+    "polyscope",
+    "potpourri3d",
+    "simple_parsing",
+    "arrgh",
+    "vtk",
+    "torch-scatter",
+    "diffusers == 0.35.*",
+]
+mesh-cube3d-tokenizers = [
+    "transformers == 4.49.0",
+    "warp-lang",
+    "accelerate>=0.26.0",
+    "scikit-image",
+    "huggingface_hub[cli]",
+]
+
+# Only the PartField VLM data-generation path needs the OpenAI client.
+datagen-vlm = ["openai"]
+
+sweep = ["psycopg2-binary", "optuna-dashboard", "optuna-integration"]
+
+# Dependencies for the arbitrary-image front end.
+pose = ["transformers == 4.49.0"]
+
+metrics = [
+    "lpips",
+    "piq",
+    "pytorch-fid",
+    "ipyplot",
+    "peft",
+    "plyfile == 1.0.3",
+]
+
+trellis = [
+    "imageio",
+    "imageio-ffmpeg",
+    "easydict",
+    "opencv-python-headless",
+    "rembg",
+    "onnxruntime",
+    "xatlas",
+    "pyvista",
+    "pymeshfix",
+    "igraph",
+    "mediapy",
+]
+
+# These packages need an additional wheel index. The installer adds the index and installs them
+# before resolving the dependent extras.
+trellis-cuda = ["kaolin", "spconv-cu124"]
+retrieval = ["faiss-gpu-cu12"]
+
+# Aggregate profiles used for generation.
+generation = [
+    "omnidimm[dev,rendering,text-tokenizers,sdf-tokenizers,lrm-tokenizers,nerf-tokenizers,image-cosmos-tokenizers,image-feature_tokenizers,pointcloud-tokenizers,ulip-tokenizers,partfield-tokenizers,mesh-cube3d-tokenizers,metrics,trellis]",
+    "open-clip-torch",
+]
+generation-fast = [
+    "omnidimm[generation,fast]",
+]
+generation-for-trellis = [
+    "omnidimm[generation,fast]",
+    "scipy == 1.10.1",
+    "networkx == 2.8.4",
+]
+
+
+[tool.setuptools.packages.find]
+# The package lives at the repository root rather than under src/.
+where = ["."]
+# Include subpackages and namespace packages vendored under omnidimm.
+include = ["omnidimm*"]
+
+[tool.setuptools]
+py-modules = [
+    "build_webdataset",
+    "data_generation",
+    "generation",
+    "tokenization",
+    "train",
+]
+
+
+[tool.setuptools.package-data]
+# Runtime files that are not Python modules.
+omnidimm = [
+    "conf/**/*.yaml",
+    # Shard indexes and object lists used by the release dataloader.
+    "data/indices/**/*.json",
+    "data/indices/**/*.json.gz",
+    "data/indices/**/*.jsonl.gz",
+    # Blender scripts are invoked by path when generated 3D outputs are rendered.
+    "blender/scripts/*.py",
+    # CLIP vocabulary and the arbitrary-image background plate.
+    "tokenizers/features/clip/*.txt.gz",
+    "pose/*.png",
+    # Configurations read by the vendored LRM and PartField loaders.
+    "tokenizers/lrm/configs/**/*.yaml",
+    "tokenizers/partfield/adapted_partfield/configs/**/*.yaml",
+    # Licences and notices shipped with adapted third-party code.
+    "tokenizers/*/LICENSE*",
+    "tokenizers/*/*/LICENSE*",
+    "tokenizers/**/DCO.txt",
+]
+
+
+[tool.black]
+line-length = 100
+preview = true
+enable-unstable-feature = ["hug_parens_with_braces_and_square_brackets"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+known_first_party = ["omnidimm"]
+
+[tool.ruff]
+line-length = 100
+preview = true
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "C", "B", "I"]
+
+ignore = ["E203", "W503"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["omnidimm"]

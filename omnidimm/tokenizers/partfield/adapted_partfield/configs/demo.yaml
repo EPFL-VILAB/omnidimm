@@ -1,0 +1,13 @@
+triplane_channels_low: 128
+triplane_channels_high: 512
+triplane_resolution: 128
+
+vertex_feature: false
+n_point_per_face: 10
+n_sample_each: 10000
+
+use_2d_feat: False
+pvcnn:
+  point_encoder_type: "pvcnn"
+  z_triplane_channels: 256
+  z_triplane_resolution: 128

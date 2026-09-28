@@ -1,0 +1,101 @@
+# @package _global_
+# Copyright 2026 EPFL VILAB
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+# All low res modalities with input and target alphas 0.01, 0.1, 1.0, 10.0
+#   - There are much more modalities, so this helps the model see more variations of the mixed modalities
+
+# Equal weight on each mix
+sampling_weights: [1.0, 1.0, 1.0, 1.0]
+
+modality_info:
+  image_cosmos:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  image_cosmos_448:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  raw_rgb_448:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.0, 0.0, 0.0, 0.0]
+  canny_edges:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  normals_v2@224:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  mask:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  depth_cosmos:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  CLIP-B16-224:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  DINOv2-B14-224:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  DINOv2-B14-global:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  trellis:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  triplane:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  voxel_grid_3dvqvae:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  nerf_outputs:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  sdf_64:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  mesh_cube3d:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  ulip:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  partfield:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+  t5_embedding:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+    keep: ["random", "random", "random", "random"]
+  palette:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+    keep: ["random", "random", "random", "random"]
+  marvel_text:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+    keep: ["random", "random", "random", "random"]
+    type_tok_keep_prob: [1.0, 1.0, 1.0, 1.0]
+    mask_type_tok: [true, true, true, true]
+  metadata_text:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+    keep: ["random", "random", "random", "random"]
+    type_tok_keep_prob: [1.0, 1.0, 1.0, 1.0]
+    mask_type_tok: [true, true, true, true]
+  bbox:
+    input_alphas: [0.01, 0.1, 1.0, 10.0]
+    target_alphas: [0.01, 0.1, 1.0, 10.0]
+    keep: ["random", "random", "random", "random"]
